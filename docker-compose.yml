@@ -1,0 +1,39 @@
+version: "3.9"
+
+# تشغيل كامل للإنتاج محلياً: قاعدة Postgres + التطبيق
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wasla
+      POSTGRES_PASSWORD: wasla
+      POSTGRES_DB: wasla
+    volumes:
+      - wasla_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wasla"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://wasla:wasla@db:5432/wasla?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-change-me}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    ports:
+      - "3000:3000"
+
+volumes:
+  wasla_pgdata:

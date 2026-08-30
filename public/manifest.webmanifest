@@ -1,19 +1,25 @@
 {
   "name": "وصلة — WASLA",
   "short_name": "وصلة",
-  "description": "منصة عربية لتوليد Bio Links واختصار الروابط وأدوات التسويق الرقمي.",
+  "description": "منصة عربية لتوليد Bio Links واختصار الروابط وتصميم QR وتحليلات وأدوات رقمية مجانية.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#04030b",
-  "theme_color": "#04030b",
+  "orientation": "portrait",
+  "background_color": "#7c3aed",
+  "theme_color": "#7c3aed",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
     { "name": "لوحة التحكم", "url": "/dashboard", "description": "افتح لوحة التحكم" },
-    { "name": "الأدوات", "url": "/tools", "description": "تصفح الأدوات المجانية" }
+    { "name": "الأدوات", "url": "/tools", "description": "تصفح الأدوات المجانية" },
+    { "name": "استوديو QR", "url": "/qr-studio", "description": "أنشئ رمز QR" }
   ]
 }

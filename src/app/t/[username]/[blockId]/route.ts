@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { trackEvent } from "@/lib/track";
 
 /**
  * تتبّع نقرات روابط Bio العام ويعيد التوجيه للوجهة.
@@ -16,19 +17,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
 
   if (!block) return NextResponse.redirect(new URL(`/${username}`, req.url));
 
-  const ua = req.headers.get("user-agent") ?? "";
-  const device = /mobile|android|iphone/i.test(ua) ? "mobile" : /tablet|ipad/i.test(ua) ? "tablet" : "desktop";
-
-  await prisma.analyticsEvent.create({
-    data: {
-      userId: user.id,
-      eventType: "bio_click",
-      url: block.href || block.value,
-      device,
-      browser: /crios|chrome/i.test(ua) ? "Chrome" : /firefox/i.test(ua) ? "Firefox" : "Other",
-      country: req.headers.get("cf-ipcountry") ?? req.headers.get("x-vercel-ip-country") ?? null,
-      referrer: req.headers.get("referer") ?? "direct",
-    },
+  await trackEvent({
+    req,
+    userId: user.id,
+    eventType: "bio_click",
+    url: block.href || block.value,
   });
 
   return NextResponse.redirect(block.href || block.value);

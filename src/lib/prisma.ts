@@ -150,10 +150,21 @@ async function load(): Promise<DB> {
   try {
     const raw = await fs.readFile(DB_PATH, "utf8");
     cache = JSON.parse(raw) as DB;
-  } catch {
+    if (!Array.isArray(cache.users)) cache = empty();
+  } catch (err) {
+    // عند تلف ملف البيانات نحتفظ بنسخة احتياطية ثم نبدأ قاعدة نظيفة.
+    try {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+        await fs.copyFile(DB_PATH, `${DB_PATH}.bak-${Date.now()}`);
+      }
+    } catch {}
     cache = empty();
   }
   return cache;
+}
+
+export function getDbPath() {
+  return DB_PATH;
 }
 
 async function persist() {
@@ -173,6 +184,16 @@ function cuid() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function compare(a: unknown, b: unknown): number {
+  // بتاريخ ISO نقارن نصياً (ترتيب زمني صحيح)، وبغيره رقمياً.
+  if (typeof a === "string" && typeof b === "string" && /^\d{4}-\d{2}/.test(a) && /^\d{4}-\d{2}/.test(b)) {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  const na = Number(a);
+  const nb = Number(b);
+  return na < nb ? -1 : na > nb ? 1 : 0;
+}
+
 function matches<T extends Record<string, unknown>>(row: T, where?: Record<string, unknown>): boolean {
   if (!where) return true;
   for (const [key, val] of Object.entries(where)) {
@@ -186,9 +207,29 @@ function matches<T extends Record<string, unknown>>(row: T, where?: Record<strin
       if (!ok) return false;
       continue;
     }
-    if (row[key] === undefined) return false;
-    if (key === "expiresAt" && val === undefined) continue;
-    if (row[key] !== val) return false;
+    if (key === "NOT" && val && typeof val === "object") {
+      if (matches(row, val as Record<string, unknown>)) return false;
+      continue;
+    }
+    const actual = row[key];
+    if (val && typeof val === "object" && !Array.isArray(val)) {
+      const cond = val as Record<string, unknown>;
+      if ("equals" in cond && actual !== cond.equals) return false;
+      if ("not" in cond && actual === cond.not) return false;
+      if ("in" in cond && Array.isArray(cond.in) && !cond.in.includes(actual)) return false;
+      if ("notIn" in cond && Array.isArray(cond.notIn) && cond.notIn.includes(actual)) return false;
+      if ("gt" in cond && !(compare(actual, cond.gt) > 0)) return false;
+      if ("gte" in cond && !(compare(actual, cond.gte) >= 0)) return false;
+      if ("lt" in cond && !(compare(actual, cond.lt) < 0)) return false;
+      if ("lte" in cond && !(compare(actual, cond.lte) <= 0)) return false;
+      if ("contains" in cond && !String(actual).includes(String(cond.contains))) return false;
+      if ("startsWith" in cond && !String(actual).startsWith(String(cond.startsWith))) return false;
+      if ("endsWith" in cond && !String(actual).endsWith(String(cond.endsWith))) return false;
+      if ("mode" in cond) continue; // تجاهل خيارات الحساسية داخل طبقة JSON
+      return true; // عوامل أخرى غير معروفة تُعامل كمطابقة فعلية
+    }
+    if (actual === undefined) return false;
+    if (actual !== val) return false;
   }
   return true;
 }
@@ -229,7 +270,7 @@ export const prisma = {
         .filter((u) => matches(u as unknown as Record<string, unknown>, args.where))
         .slice(0, args.take);
     },
-    async count(args: FindManyArgs) {
+    async count(args: FindManyArgs = {}) {
       const db = await load();
       return db.users.filter((u) => matches(u as unknown as Record<string, unknown>, args.where)).length;
     },
@@ -290,7 +331,7 @@ export const prisma = {
         .filter((l) => matches(l as unknown as Record<string, unknown>, args.where))
         .slice(0, args.take);
     },
-    async count(args: FindManyArgs) {
+    async count(args: FindManyArgs = {}) {
       const db = await load();
       return db.links.filter((l) => matches(l as unknown as Record<string, unknown>, args.where)).length;
     },
@@ -368,7 +409,7 @@ export const prisma = {
         .filter((q) => matches(q as unknown as Record<string, unknown>, args.where))
         .slice(0, args.take);
     },
-    async count(args: FindManyArgs) {
+    async count(args: FindManyArgs = {}) {
       const db = await load();
       return db.qrCodes.filter((q) => matches(q as unknown as Record<string, unknown>, args.where)).length;
     },
@@ -419,7 +460,7 @@ export const prisma = {
     },
   },
   bioPage: {
-    async count(args: FindManyArgs) {
+    async count(args: FindManyArgs = {}) {
       const db = await load();
       return db.bioPages.filter((b) => matches(b as unknown as Record<string, unknown>, args.where)).length;
     },
@@ -492,7 +533,7 @@ export const prisma = {
       await persist();
       return row;
     },
-    async count(args: FindManyArgs) {
+    async count(args: FindManyArgs = {}) {
       const db = await load();
       return db.analyticsEvents.filter((e) => matches(e as unknown as Record<string, unknown>, args.where)).length;
     },

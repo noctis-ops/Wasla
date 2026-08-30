@@ -87,7 +87,7 @@ export default function PricingContent() {
             <ul className="mt-5 flex-1 space-y-2 text-sm text-t2">
               {p.features.map((f) => <li key={f} className="flex gap-2"><span className="text-wasla-green">✓</span>{f}</li>)}
             </ul>
-            <Link href="/register" className={cn("mt-6 w-full py-2.5 text-sm", p.featured ? "btn-primary" : "btn-ghost")}>اختر {p.name}</Link>
+            <Link href={p.key === "FREE" ? "/register" : `/checkout?plan=${p.key}`} className={cn("mt-6 w-full py-2.5 text-sm", p.featured ? "btn-primary" : "btn-ghost")}>اختر {p.name}</Link>
           </div>
         ))}
       </div>

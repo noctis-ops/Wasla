@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { guard } from "@/lib/security";
 import { rateLimit, clientKey } from "@/lib/rateLimit";
+import { sendPasswordReset } from "@/lib/mail";
 
 export async function POST(req: Request) {
   const blocked = guard(req);
@@ -24,9 +25,8 @@ export async function POST(req: Request) {
     data: { resetToken: token, resetTokenExpiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString() },
   });
 
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "";
-  // في الإنتاج مع SMTP/Resend أرسل البريد الفعلي; بدون مزوّد نُعيد الرابط للتجربة.
-  const devLink = !process.env.SMTP_HOST && !process.env.RESEND_API_KEY ? `${base}/reset-password?token=${token}` : null;
+  // إرسال بريد حقيقي عبر Resend إن وُجد مفتاح، وإلا جسر تطوير.
+  const sent = await sendPasswordReset(email, token);
 
-  return NextResponse.json({ ok: true, devMode: Boolean(devLink), devLink });
+  return NextResponse.json({ ok: true, devMode: sent.mode === "dev", devLink: sent.devLink ?? null });
 }
