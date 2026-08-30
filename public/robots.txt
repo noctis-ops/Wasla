@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /analytics
+Disallow: /bio-editor
+Disallow: /links
+Disallow: /onboarding
+Disallow: /settings
+Disallow: /register
+Disallow: /login
+Disallow: /*?
+
+Sitemap: https://wasla.me/sitemap.xml

@@ -1,0 +1,11 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'>
+  <defs>
+    <linearGradient id='wfg' x1='0%' y1='0%' x2='100%' y2='100%'>
+      <stop offset='0%' stop-color='#9333ea'/>
+      <stop offset='100%' stop-color='#7c3aed'/>
+    </linearGradient>
+  </defs>
+  <rect width='48' height='48' rx='12' fill='url(#wfg)'/>
+  <path d='M9 24C9 17.5 15 13 21 16.5C24.5 18.5 25 23.5 27.5 26C29.5 28 32 28.5 34 27C37 25 39 22 39 24C39 30.5 33 35 27 31.5C23.5 29.5 23 24.5 20.5 22C17.5 19 9 21 9 24Z' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>
+  <circle cx='24' cy='24' r='3' fill='white' opacity='.9'/>
+</svg>
