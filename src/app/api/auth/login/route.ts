@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { signSession, SESSION_COOKIE } from "@/lib/auth";
+import { guard } from "@/lib/security";
+import { rateLimit, clientKey } from "@/lib/rateLimit";
 
 const schema = z.object({
   identifier: z.string().min(3),
@@ -11,6 +13,11 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const bounded = guard(req);
+    if (bounded) return bounded;
+    const limited = rateLimit(`login:${clientKey(req)}`, 10, 60_000);
+    if (!limited.ok) return NextResponse.json({ error: "محاولات كثيرة" }, { status: 429 });
+
     const body = await req.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
@@ -28,6 +35,10 @@ export async function POST(req: Request) {
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) {
       return NextResponse.json({ error: "بيانات الدخول غير صحيحة" }, { status: 401 });
+    }
+
+    if (user.twoFactorEnabled) {
+      return NextResponse.json({ twoFactorRequired: true, pendingUser: user.id });
     }
 
     const token = await signSession(user.id);

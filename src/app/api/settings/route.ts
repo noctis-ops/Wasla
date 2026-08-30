@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { guard } from "@/lib/security";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -9,6 +10,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const blocked = guard(req);
+  if (blocked) return blocked;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   const body = await req.json().catch(() => null);

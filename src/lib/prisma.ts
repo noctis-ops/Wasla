@@ -34,6 +34,10 @@ export type User = {
   country: string | null;
   locale: string;
   preferences: Record<string, unknown> | null;
+  twoFactorEnabled: boolean;
+  twoFactorSecret: string | null;
+  resetToken: string | null;
+  resetTokenExpiresAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -248,6 +252,10 @@ export const prisma = {
         country: args.data.country ?? null,
         locale: args.data.locale ?? "ar",
         preferences: args.data.preferences ?? null,
+        twoFactorEnabled: args.data.twoFactorEnabled ?? false,
+        twoFactorSecret: args.data.twoFactorSecret ?? null,
+        resetToken: args.data.resetToken ?? null,
+        resetTokenExpiresAt: args.data.resetTokenExpiresAt ?? null,
         createdAt,
         updatedAt: createdAt,
       } as User;
@@ -262,6 +270,13 @@ export const prisma = {
       Object.assign(row, args.data, { updatedAt: now() });
       await persist();
       return row;
+    },
+    async deleteMany(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      const before = db.users.length;
+      db.users = db.users.filter((u) => !matches(u as unknown as Record<string, unknown>, args.where));
+      if (before !== db.users.length) await persist();
+      return { count: before - db.users.length };
     },
   },
   link: {
@@ -343,6 +358,10 @@ export const prisma = {
     },
   },
   qrCode: {
+    async findUnique(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      return db.qrCodes.find((q) => Object.entries(args.where).every(([k, v]) => (q as Record<string, unknown>)[k] === v)) ?? null;
+    },
     async findMany(args: FindManyArgs) {
       const db = await load();
       return orderRows(db.qrCodes, args.orderBy)
@@ -352,6 +371,21 @@ export const prisma = {
     async count(args: FindManyArgs) {
       const db = await load();
       return db.qrCodes.filter((q) => matches(q as unknown as Record<string, unknown>, args.where)).length;
+    },
+    async update(args: { where: Record<string, unknown>; data: Record<string, unknown> }) {
+      const db = await load();
+      const row = db.qrCodes.find((q) => Object.entries(args.where).every(([k, v]) => (q as Record<string, unknown>)[k] === v));
+      if (!row) throw new Error("QrCode not found");
+      for (const [k, v] of Object.entries(args.data)) {
+        if (v && typeof v === "object" && "increment" in (v as Record<string, unknown>)) {
+          (row as Record<string, unknown>)[k] = ((row as Record<string, unknown>)[k] as number) + ((v as Record<string, number>).increment ?? 0);
+        } else {
+          (row as Record<string, unknown>)[k] = v;
+        }
+      }
+      row.updatedAt = now();
+      await persist();
+      return row;
     },
     async create(args: { data: Partial<QrCode> }) {
       const db = await load();
@@ -398,6 +432,13 @@ export const prisma = {
     async findFirst(args: FindManyArgs) {
       const db = await load();
       return orderRows(db.bioPages, args.orderBy).find((b) => matches(b as unknown as Record<string, unknown>, args.where)) ?? null;
+    },
+    async deleteMany(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      const before = db.bioPages.length;
+      db.bioPages = db.bioPages.filter((b) => !matches(b as unknown as Record<string, unknown>, args.where));
+      if (before !== db.bioPages.length) await persist();
+      return { count: before - db.bioPages.length };
     },
     async upsert(args: {
       where: Record<string, unknown>;
@@ -454,6 +495,13 @@ export const prisma = {
     async count(args: FindManyArgs) {
       const db = await load();
       return db.analyticsEvents.filter((e) => matches(e as unknown as Record<string, unknown>, args.where)).length;
+    },
+    async deleteMany(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      const before = db.analyticsEvents.length;
+      db.analyticsEvents = db.analyticsEvents.filter((e) => !matches(e as unknown as Record<string, unknown>, args.where));
+      if (before !== db.analyticsEvents.length) await persist();
+      return { count: before - db.analyticsEvents.length };
     },
     async findMany(args: FindManyArgs) {
       const db = await load();

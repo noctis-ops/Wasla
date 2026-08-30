@@ -54,18 +54,23 @@ export default async function PublicBioPage({ params }: { params: Promise<{ user
           <h1 className="text-xl font-black">{user.name}</h1>
           <p className="text-center text-sm leading-relaxed text-t2">{user.bio ?? "مرحباً بكم في صفحتي على وصلة."}</p>
           <div className="mt-2 w-full space-y-2.5">
-            {blocks.map((b) => (
-              <a
-                key={b.id}
-                href={b.href || b.value}
-                target={b.type === "link" || b.type === "image" || b.type === "video" || b.type === "social" ? "_blank" : undefined}
-                rel="noreferrer"
-                className="block w-full rounded-r2 border border-wasla-rim py-3 text-center text-sm transition-all hover:-translate-y-0.5"
-                style={{ background: `${accent}14`, borderColor: `${accent}33` }}
-              >
-                {renderPublicBlock(b)}
-              </a>
-            ))}
+            {blocks.map((b) => {
+              const href = b.type === "heading" || b.type === "text" || b.type === "spacer"
+                ? undefined
+                : `/t/${user.username}/${b.id}`;
+              return (
+                <a
+                  key={b.id}
+                  href={href || undefined}
+                  target={href ? "_blank" : undefined}
+                  rel="noreferrer"
+                  className="block w-full rounded-r2 border border-wasla-rim py-3 text-center text-sm transition-all hover:-translate-y-0.5"
+                  style={{ background: `${accent}14`, borderColor: `${accent}33` }}
+                >
+                  {renderPublicBlock(b)}
+                </a>
+              );
+            })}
           </div>
           <a href="/" className="mt-3 flex items-center gap-1 text-[10px] text-t4 hover:text-t3">
             <LogoMark size={12} /> صُنع بوصلة

@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { guard } from "@/lib/security";
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ code: string }> }) {
+  const blocked = guard(req);
+  if (blocked) return blocked;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   const { code } = await params;

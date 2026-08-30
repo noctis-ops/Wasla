@@ -18,23 +18,23 @@ export function SiteFooter() {
             <li><Link href="/pricing" className="hover:text-t1">التسعير</Link></li>
             <li><Link href="/tools" className="hover:text-t1">الأدوات</Link></li>
             <li><Link href="/qr-studio" className="hover:text-t1">استوديو QR</Link></li>
+            <li><Link href="/docs" className="hover:text-t1">الأسئلة الشائعة</Link></li>
+            <li><Link href="/referral" className="hover:text-t1">الإحالات</Link></li>
           </ul>
         </div>
         <div>
           <h4 className="mb-3 text-sm font-bold text-t1">الشركة</h4>
           <ul className="space-y-2 text-sm text-t2">
-            <li><a href="#" className="hover:text-t1">من نحن</a></li>
-            <li><a href="#" className="hover:text-t1">المدونة</a></li>
-            <li><a href="#" className="hover:text-t1">مركز المساعدة</a></li>
-            <li><a href="#" className="hover:text-t1">اتصل بنا</a></li>
+            <li><a href="/#about" className="hover:text-t1">من نحن</a></li>
+            <li><a href="/docs" className="hover:text-t1">مركز المساعدة</a></li>
+            <li><a href="/#pricing" className="hover:text-t1">التسعير</a></li>
           </ul>
         </div>
         <div>
           <h4 className="mb-3 text-sm font-bold text-t1">قانوني</h4>
           <ul className="space-y-2 text-sm text-t2">
-            <li><a href="#" className="hover:text-t1">شروط الاستخدام</a></li>
-            <li><a href="#" className="hover:text-t1">سياسة الخصوصية</a></li>
-            <li><a href="#" className="hover:text-t1">ملفات تعريف الارتباط</a></li>
+            <li><Link href="/terms" className="hover:text-t1">شروط الاستخدام</Link></li>
+            <li><Link href="/privacy" className="hover:text-t1">سياسة الخصوصية</Link></li>
           </ul>
         </div>
       </div>

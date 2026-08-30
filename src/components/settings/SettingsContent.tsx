@@ -27,12 +27,20 @@ type Prefs = {
 
 type Sess = { id: string; createdAt: string; expiresAt: string; ip: string | null; userAgent: string | null; current: boolean };
 type ApiK = { id: string; name: string; prefix: string; lastUsed: string | null; createdAt: string };
+type Invoice = { id: string; date: string; plan: string; amount: number; currency: string; status: string };
+type Billing = {
+  plan: string;
+  planExpiresAt: string | null;
+  paymentMode: string;
+  invoices: Invoice[];
+  limits: { bioPages: number; links: number; qr: number };
+};
 
 export default function SettingsContent({
   user,
   usage = { pages: 1, links: 0, qr: 0 },
 }: {
-  user: { username: string; name: string; email: string; bio?: string | null };
+  user: { username: string; name: string; email: string; bio?: string | null; plan?: string | null };
   usage?: { pages: number; links: number; qr: number };
 }) {
   const { toast } = useToast();
@@ -45,6 +53,11 @@ export default function SettingsContent({
   const [sessions, setSessions] = useState<Sess[]>([]);
   const [newKey, setNewKey] = useState("");
   const [domainInput, setDomainInput] = useState("");
+  const [billing, setBilling] = useState<Billing | null>(null);
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [twoFactorSecret, setTwoFactorSecret] = useState("");
+  const [twoFactorUri, setTwoFactorUri] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const loadPrefs = async () => {
     try {
@@ -57,8 +70,20 @@ export default function SettingsContent({
     } catch {}
   };
 
+  const loadBilling = async () => {
+    const res = await fetch("/api/billing");
+    if (res.ok) {
+      const data = await res.json();
+      setBilling(data);
+      setTwoFactorEnabled(data.twoFactorEnabled ?? false);
+    } else {
+      setBilling({ plan: user.plan ?? "FREE", planExpiresAt: null, paymentMode: "demo", invoices: [], limits: { bioPages: 3, links: 10, qr: 3 } });
+    }
+  };
+
   useEffect(() => {
     loadPrefs();
+    loadBilling();
     fetch("/api/api-keys").then((r) => r.ok && r.json()).then((d) => d?.keys && setKeys(d.keys)).catch(() => {});
     fetch("/api/sessions").then((r) => r.ok && r.json()).then((d) => d?.sessions && setSessions(d.sessions)).catch(() => {});
   }, []);
@@ -116,6 +141,48 @@ export default function SettingsContent({
     }
   }
 
+  async function enable2FA() {
+    try {
+      const res = await fetch("/api/2fa/enable", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "تعذر التفعيل");
+      setTwoFactorSecret(data.secret);
+      setTwoFactorUri(data.otpauthUrl);
+      setTwoFactorEnabled(false);
+      toast("امسح رمز QR وأدخل الرمز للتأكيد");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر التفعيل", "error");
+    }
+  }
+
+  async function confirm2FA() {
+    try {
+      const res = await fetch("/api/2fa/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: "", code: twoFactorCode }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "الرمز غير صحيح");
+      setTwoFactorEnabled(true);
+      setTwoFactorSecret("");
+      setTwoFactorUri("");
+      setTwoFactorCode("");
+      toast("تم تفعيل المصادقة الثنائية ✅");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "الرمز غير صحيح", "error");
+    }
+  }
+
+  async function disable2FA() {
+    try {
+      const res = await fetch("/api/2fa/disable", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: twoFactorCode }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "الرمز غير صحيح");
+      setTwoFactorEnabled(false);
+      setTwoFactorCode("");
+      toast("تم إيقاف المصادقة الثنائية");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "الرمز غير صحيح", "error");
+    }
+  }
+
   async function createKey() {
     const n = window.prompt("اسم المفتاح");
     if (n === null) return;
@@ -155,6 +222,49 @@ export default function SettingsContent({
     setSessions(sessions.filter((s) => s.id !== id));
     toast("تم إنهاء الجلسة");
   }
+
+  async function upgrade(plan: string) {
+    try {
+      const res = await fetch("/api/billing/upgrade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "تعذر الترقية");
+      toast(data.plan === "PRO" ? "تم الترقية إلى PRO ✅" : "تم تحديث الباقة ✅");
+      loadBilling();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر الترقية", "error");
+    }
+  }
+
+  async function exportData() {
+    try {
+      const res = await fetch("/api/account");
+      if (!res.ok) throw new Error("تعذر التصدير");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wasla-${user.username}-export.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("تم تصدير بياناتك ✅");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر التصدير", "error");
+    }
+  }
+
+  async function deleteAccount() {
+    if (!window.confirm("هل أنت متأكد؟ سيتم حذف جميع بياناتك نهائياً ولا يمكن التراجع.")) return;
+    try {
+      const res = await fetch("/api/account", { method: "DELETE" });
+      if (!res.ok) throw new Error("تعذر الحذف");
+      toast("تم حذف الحساب");
+      window.location.href = "/";
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر الحذف", "error");
+    }
+  }
+
+  const limits = billing?.limits ?? { bioPages: 3, links: 10, qr: 3 };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
@@ -202,9 +312,31 @@ export default function SettingsContent({
               </div>
               <button className="btn-primary px-6 py-2.5">تحديث كلمة المرور</button>
             </form>
-            <div className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
-              <div><p className="text-sm font-bold">المصادقة الثنائية 2FA</p><p className="text-xs text-t3">حماية إضافية لحسابك (قريباً)</p></div>
-              <Toggle checked={false} onChange={() => toast("2FA قيد التطوير", "info")} />
+
+            <div className="rounded-r2 border border-wasla-rim p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-bold">المصادقة الثنائية 2FA</p>
+                  <p className="text-xs text-t3">حماية إضافية لحسابك عبر تطبيق مصادقة (TOTP)</p>
+                </div>
+                <Toggle checked={twoFactorEnabled} onChange={twoFactorEnabled ? enable2FA : disable2FA} />
+              </div>
+              {twoFactorSecret && (
+                <div className="mt-4 rounded-r2 bg-wasla-green/10 p-4">
+                  <p className="text-xs text-t3">أدخل هذا الرمز في تطبيقك، ثم اكتب رمز 6 أرقام للتأكيد:</p>
+                  <code className="mt-1 block break-all text-sm text-t1">{twoFactorSecret}</code>
+                  <div className="mt-2 flex gap-2">
+                    <input className="input max-w-[140px] font-mono tracking-[0.3em]" value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value)} maxLength={6} placeholder="000000" />
+                    <button className="btn-primary px-4 py-2 text-sm" onClick={confirm2FA}>تأكيد التفعيل</button>
+                  </div>
+                </div>
+              )}
+              {twoFactorEnabled && (
+                <div className="mt-3 flex items-center gap-2">
+                  <input className="input max-w-[140px] font-mono tracking-[0.3em]" value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value)} maxLength={6} placeholder="أدخل الرمز للإيقاف" />
+                  <button className="btn-ghost px-4 py-2 text-sm text-rose" onClick={disable2FA}>إيقاف</button>
+                </div>
+              )}
             </div>
           </Section>
         )}
@@ -256,18 +388,55 @@ export default function SettingsContent({
         {active === "billing" && (
           <Section title="الباقة والفوترة">
             <div className="rounded-r2 border border-wasla-vl-2 bg-wasla-deep/50 p-5">
-              <p className="font-bold">الخطة الحالية: مجانية</p>
-              <p className="mt-1 text-sm text-t3">3 صفحات · 10 روابط · 3 QR · تحليلات 14 يوم</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-bold">الخطة الحالية: {billing?.plan ?? user.plan ?? "FREE"}</p>
+                  <p className="mt-1 text-sm text-t3">
+                    {limits.bioPages} صفحات · {limits.links} روابط · {limits.qr} QR{billing?.planExpiresAt ? ` · حتى ${new Date(billing.planExpiresAt).toLocaleDateString("ar")}` : ""}
+                  </p>
+                </div>
+                {billing?.paymentMode === "demo" && <span className="rounded-full bg-wasla-amber/15 px-3 py-1 text-xs text-wasla-amber">وضع تجريبي</span>}
+              </div>
             </div>
-            <p className="mt-4 text-sm text-t3">سجل الفواتير سيظهر هنا بعد تفعيل الدفع. قارن الخطط في صفحة التسعير.</p>
+
+            {billing?.plan !== "PRO" && billing?.plan !== "BUSINESS" && (
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button className="btn-primary px-6 py-2.5" onClick={() => upgrade("PRO")}>ترقية إلى PRO</button>
+                {(billing?.plan === "FREE" || billing?.plan === "STARTER") && (
+                  <button className="btn-ghost px-6 py-2.5" onClick={() => upgrade(billing?.plan === "STARTER" ? "BUSINESS" : "STARTER")}>
+                    {billing?.plan === "STARTER" ? "ترقية إلى BUSINESS" : "البدء بـ STARTER"}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(billing?.invoices?.length ?? 0) > 0 && (
+              <div className="mt-4 overflow-hidden rounded-r2 border border-wasla-rim">
+                <table className="w-full text-sm">
+                  <thead className="bg-white/5 text-t3">
+                    <tr><th className="px-4 py-2 text-start">التاريخ</th><th className="px-4 py-2 text-start">الباقة</th><th className="px-4 py-2 text-end">المبلغ</th><th className="px-4 py-2 text-end">الحالة</th></tr>
+                  </thead>
+                  <tbody>
+                    {(billing?.invoices ?? []).map((inv) => (
+                      <tr key={inv.id} className="border-t border-wasla-rim">
+                        <td className="px-4 py-2">{new Date(inv.date).toLocaleDateString("ar")}</td>
+                        <td className="px-4 py-2">{inv.plan}</td>
+                        <td className="px-4 py-2 text-end font-mono">{inv.amount} {inv.currency}</td>
+                        <td className="px-4 py-2 text-end text-wasla-green">{inv.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Section>
         )}
 
         {active === "usage" && (
           <Section title="الاستخدام">
-            <UsageBar label="صفحات Bio" used={usage.pages} total={3} />
-            <UsageBar label="روابط مختصرة" used={usage.links} total={10} />
-            <UsageBar label="QR Codes" used={usage.qr} total={3} />
+            <UsageBar label="صفحات Bio" used={usage.pages} total={limits.bioPages} />
+            <UsageBar label="روابط مختصرة" used={usage.links} total={limits.links} />
+            <UsageBar label="QR Codes" used={usage.qr} total={limits.qr} />
           </Section>
         )}
 
@@ -328,8 +497,8 @@ export default function SettingsContent({
 
         {active === "danger" && (
           <Section title="منطقة الخطر">
-            <DangerRow label="تصدير بياناتي" desc="نزّل نسخة من بياناتك بصيغة JSON" action="تصدير" onClick={() => toast("صادر البيانات قيد التطوير", "info")} />
-            <DangerRow label="حذف الحساب نهائياً" desc="لا يمكن التراجع عن هذه العملية" action="حذف" danger onClick={() => toast("محظور في الوضع التجريبي", "error")} />
+            <DangerRow label="تصدير بياناتي" desc="نزّل نسخة من بياناتك بصيغة JSON" action="تصدير" onClick={exportData} />
+            <DangerRow label="حذف الحساب نهائياً" desc="لا يمكن التراجع عن هذه العملية" action="حذف" danger onClick={deleteAccount} />
           </Section>
         )}
       </div>
@@ -351,10 +520,12 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void 
   );
 }
 function UsageBar({ label, used, total }: { label: string; used: number; total: number }) {
+  const unlimited = total >= 999_999;
+  const pct = unlimited ? 100 : Math.min(100, (used / Math.max(1, total)) * 100);
   return (
     <div>
-      <div className="mb-1 flex justify-between text-sm"><span>{label}</span><span className="font-mono text-t3">{used}/{total}</span></div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-wasla-grad-primary" style={{ width: `${(used / total) * 100}%` }} /></div>
+      <div className="mb-1 flex justify-between text-sm"><span>{label}</span><span className="font-mono text-t3">{unlimited ? "غير محدود" : `${used}/${total}`}</span></div>
+      <div className="h-2 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-wasla-grad-primary" style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }

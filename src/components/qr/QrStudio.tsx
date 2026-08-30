@@ -79,7 +79,8 @@ export default function QrStudio() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "خطأ");
-      toast("تم حفظ رمز QR في مكتبتك");
+      const scanUrl = `${window.location.origin}/s/${data.code.id}`;
+      toast(`تم الحفظ ✅ رابط المسح: ${scanUrl}`);
     } catch (err) {
       toast(err instanceof Error ? err.message : "تعذر الحفظ", "error");
     }

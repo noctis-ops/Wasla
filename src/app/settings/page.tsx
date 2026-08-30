@@ -21,7 +21,7 @@ export default async function SettingsPage() {
   return (
     <AppShell user={{ id: user.id, username: user.username, name: user.name, email: user.email, plan: user.plan }}>
       <SettingsContent
-        user={{ username: user.username, name: user.name, email: user.email, bio: user.bio }}
+        user={{ username: user.username, name: user.name, email: user.email, bio: user.bio, plan: user.plan }}
         usage={{ pages, links, qr }}
       />
     </AppShell>

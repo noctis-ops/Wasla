@@ -3,6 +3,9 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { makeCode } from "@/lib/utils";
+import { guard } from "@/lib/security";
+import { PLAN_LIMITS } from "@/lib/constants";
+import { rateLimit, clientKey } from "@/lib/rateLimit";
 
 const schema = z.object({
   destination: z.string().url(),
@@ -22,8 +25,18 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const blocked = guard(req);
+  if (blocked) return blocked;
+  const limited = rateLimit(`links:${clientKey(req)}`, 60, 60_000);
+  if (!limited.ok) return NextResponse.json({ error: "محاولات كثيرة" }, { status: 429 });
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+
+  const limit = PLAN_LIMITS[user.plan as keyof typeof PLAN_LIMITS] ?? PLAN_LIMITS.FREE;
+  const count = await prisma.link.count({ where: { userId: user.id } });
+  if (count >= limit.links) {
+    return NextResponse.json({ error: "بلغت حد خطة المجانية (10 روابط). قم بالترقية." }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);

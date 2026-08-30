@@ -12,14 +12,30 @@ export default function FilesManager({ files }: { files: FileRow[] }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  async function add(e: React.FormEvent) {
+  async function addLink(e: React.FormEvent) {
     e.preventDefault();
+    await save("link", { title, destination: url });
+  }
+
+  async function upload(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return toast("اختر ملفاً أولاً", "error");
+    await save("upload", { title });
+  }
+
+  async function save(mode: "link" | "upload", payload: { title: string; destination?: string }) {
+    setSaving(true);
     try {
+      const fd = new FormData();
+      fd.append("title", payload.title || file?.name || "ملف");
+      if (mode === "upload" && file) fd.append("file", file);
       const res = await fetch("/api/files", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, destination: url }),
+        headers: mode === "link" ? { "Content-Type": "application/json" } : undefined,
+        body: mode === "link" ? JSON.stringify(payload) : fd,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "خطأ");
@@ -27,9 +43,12 @@ export default function FilesManager({ files }: { files: FileRow[] }) {
       setOpen(false);
       setTitle("");
       setUrl("");
-      toast("تمت إضافة الملف ✅");
+      setFile(null);
+      toast(mode === "upload" ? "تم رفع الملف ✅" : "تمت إضافة الملف ✅");
     } catch (err) {
       toast(err instanceof Error ? err.message : "تعذر الإضافة", "error");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -68,20 +87,34 @@ export default function FilesManager({ files }: { files: FileRow[] }) {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
           <div className="card w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="mb-4 text-lg font-bold">إضافة ملف</h3>
-            <form onSubmit={add} className="space-y-4">
+            <div className="space-y-4">
               <div>
-                <label className="label">العنوان</label>
-                <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="اسم الملف" />
+                <label className="label">رفع ملف (حتى 25MB)</label>
+                <input type="file" className="w-full text-xs text-t3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <button className="btn-primary mt-2 w-full py-2.5" onClick={upload} disabled={saving || !file}>
+                  {saving ? "جارٍ…" : "رفع الملف"}
+                </button>
               </div>
-              <div>
-                <label className="label">رابط الملف</label>
-                <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+              <div className="flex items-center gap-2 text-xs text-t3">
+                <span className="h-px flex-1 bg-wasla-rim" />
+                أو
+                <span className="h-px flex-1 bg-wasla-rim" />
               </div>
-              <div className="flex justify-end gap-2">
-                <button type="button" className="btn-ghost px-5 py-2.5" onClick={() => setOpen(false)}>إلغاء</button>
-                <button className="btn-primary px-5 py-2.5">إضافة</button>
-              </div>
-            </form>
+              <form onSubmit={addLink} className="space-y-3">
+                <div>
+                  <label className="label">العنوان</label>
+                  <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="اسم الملف" />
+                </div>
+                <div>
+                  <label className="label">رابط الملف</label>
+                  <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="btn-ghost px-5 py-2.5" onClick={() => setOpen(false)}>إلغاء</button>
+                  <button className="btn-primary px-5 py-2.5" disabled={saving}>إضافة</button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

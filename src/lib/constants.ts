@@ -2,6 +2,13 @@ export const APP_NAME = "وصلة";
 export const APP_NAME_EN = "WASLA";
 export const APP_URL = "https://wasla.me";
 
+export const PLAN_LIMITS: Record<PlanKey, { bioPages: number; links: number; qr: number }> = {
+  FREE: { bioPages: 3, links: 10, qr: 3 },
+  STARTER: { bioPages: 4, links: 100, qr: 100 },
+  PRO: { bioPages: Infinity, links: Infinity, qr: Infinity },
+  BUSINESS: { bioPages: Infinity, links: Infinity, qr: Infinity },
+};
+
 export type PlanKey = "FREE" | "STARTER" | "PRO" | "BUSINESS";
 
 export const PLANS: {

@@ -12,3 +12,6 @@ coverage/
 
 # Local database (file-based data layer)
 .data/
+
+# TypeScript build cache
+*.tsbuildinfo
