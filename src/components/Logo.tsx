@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * علامة «وصلة» — الشعار المعتمد المطابق للمرجع البصري.
+ * علامة «وصلة» — Flat minimalist app icon.
  * القاعدة: النص العربي «وصلة» يبقى بعنصر HTML منفصل، و SVG يحمل العلامة فقط
  * (حلقة لانهاية يسرى + رأس واو بحلقة صغرى + ذيل واو منسدل) بدون أي <text>.
  */
@@ -18,16 +18,20 @@ export function LogoMark({ size = 40, className }: { size?: number; className?: 
     >
       <defs>
         <linearGradient id="wasla-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#d24dff" />
-          <stop offset="55%" stopColor="#a121f0" />
-          <stop offset="100%" stopColor="#7a16cf" />
+          <stop offset="0%" stopColor="#9333ea" />
+          <stop offset="100%" stopColor="#7c3aed" />
         </linearGradient>
+        <radialGradient id="wasla-logo-glow" cx="50%" cy="46%" r="55%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      <rect width="512" height="512" rx="128" fill="url(#wasla-logo-bg)" />
-      <g fill="none" stroke="#ffffff" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="198" cy="240" r="92" />
-        <circle cx="346" cy="216" r="72" />
-        <path d="M340 292 C322 344 280 380 240 366 C216 356 216 326 242 318 C258 313 268 324 258 336" />
+      <rect width="512" height="512" rx="120" fill="url(#wasla-logo-bg)" />
+      <rect width="512" height="512" rx="120" fill="url(#wasla-logo-glow)" />
+      <g fill="none" stroke="#ffffff" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="200" cy="243" r="90" />
+        <circle cx="342" cy="219" r="70" />
+        <path d="M336 284 C326 332 296 368 252 364 C224 360 226 328 252 330" />
       </g>
     </svg>
   );
