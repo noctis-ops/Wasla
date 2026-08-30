@@ -18,20 +18,19 @@ export default function PricingContent() {
     let active = true;
     async function load() {
       try {
-        const r = await fetch("https://open.er-api.com/v6/latest/USD");
+        const r = await fetch("/api/exchange-rates");
         const data = await r.json();
-        const yer = Math.round(data.rates.YER);
         if (active) {
-          setRates({ usd: 1, yer_sanaa: yer, yer_south: Math.round(yer * 1.2), sar: Number(data.rates.SAR.toFixed(2)), aed: Number(data.rates.AED.toFixed(2)) });
-          setLive(true);
-          setUpdated(new Date());
+          setRates({ usd: data.usd, yer_sanaa: data.yer_sanaa, yer_south: data.yer_south, sar: data.sar, aed: data.aed });
+          setLive(data.source === "er-api");
+          setUpdated(new Date(data.updatedAt ?? Date.now()));
         }
       } catch {
         setLive(false);
       }
     }
     load();
-    const id = setInterval(load, 60 * 60 * 1000);
+    const id = setInterval(load, 30 * 60 * 1000);
     return () => { active = false; clearInterval(id); };
   }, []);
 

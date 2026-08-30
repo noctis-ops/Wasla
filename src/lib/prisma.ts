@@ -33,6 +33,7 @@ export type User = {
   planExpiresAt: string | null;
   country: string | null;
   locale: string;
+  preferences: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -246,6 +247,7 @@ export const prisma = {
         planExpiresAt: args.data.planExpiresAt ?? null,
         country: args.data.country ?? null,
         locale: args.data.locale ?? "ar",
+        preferences: args.data.preferences ?? null,
         createdAt,
         updatedAt: createdAt,
       } as User;
@@ -383,6 +385,10 @@ export const prisma = {
     },
   },
   bioPage: {
+    async count(args: FindManyArgs) {
+      const db = await load();
+      return db.bioPages.filter((b) => matches(b as unknown as Record<string, unknown>, args.where)).length;
+    },
     async findMany(args: FindManyArgs) {
       const db = await load();
       return orderRows(db.bioPages, args.orderBy)
@@ -479,6 +485,23 @@ export const prisma = {
     },
   },
   session: {
+    async findMany(args: FindManyArgs) {
+      const db = await load();
+      return orderRows(db.sessions, args.orderBy)
+        .filter((s) => matches(s as unknown as Record<string, unknown>, args.where))
+        .slice(0, args.take);
+    },
+    async findUnique(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      return db.sessions.find((s) => Object.entries(args.where).every(([k, v]) => (s as Record<string, unknown>)[k] === v)) ?? null;
+    },
+    async deleteMany(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      const before = db.sessions.length;
+      db.sessions = db.sessions.filter((s) => !matches(s as unknown as Record<string, unknown>, args.where));
+      if (before !== db.sessions.length) await persist();
+      return { count: before - db.sessions.length };
+    },
     async create(args: { data: Partial<Session> }) {
       const db = await load();
       const row = {
@@ -494,22 +517,43 @@ export const prisma = {
       await persist();
       return row;
     },
-    async deleteMany(args: { where: Record<string, unknown> }) {
-      const db = await load();
-      const before = db.sessions.length;
-      db.sessions = db.sessions.filter((s) => !matches(s as unknown as Record<string, unknown>, args.where));
-      if (before !== db.sessions.length) await persist();
-      return { count: before - db.sessions.length };
-    },
-    async findUnique(args: { where: Record<string, unknown> }) {
-      const db = await load();
-      return db.sessions.find((s) => Object.entries(args.where).every(([k, v]) => (s as Record<string, unknown>)[k] === v)) ?? null;
-    },
   },
   apiKey: {
     async findMany(args: FindManyArgs) {
       const db = await load();
       return orderRows(db.apiKeys, args.orderBy).filter((k) => matches(k as unknown as Record<string, unknown>, args.where));
+    },
+    async create(args: { data: Partial<ApiKey> }) {
+      const db = await load();
+      const createdAt = args.data.createdAt ?? now();
+      const row = {
+        id: args.data.id ?? cuid(),
+        userId: args.data.userId ?? "",
+        name: args.data.name ?? "API Key",
+        keyPrefix: args.data.keyPrefix ?? "",
+        hashedKey: args.data.hashedKey ?? "",
+        lastUsed: args.data.lastUsed ?? null,
+        createdAt,
+        expiresAt: args.data.expiresAt ?? null,
+      } as ApiKey;
+      db.apiKeys.push(row);
+      await persist();
+      return row;
+    },
+    async update(args: { where: Record<string, unknown>; data: Partial<ApiKey> }) {
+      const db = await load();
+      const row = db.apiKeys.find((k) => Object.entries(args.where).every(([k2, v]) => (k as unknown as Record<string, unknown>)[k2] === v));
+      if (!row) throw new Error("ApiKey not found");
+      Object.assign(row, args.data);
+      await persist();
+      return row;
+    },
+    async deleteMany(args: { where: Record<string, unknown> }) {
+      const db = await load();
+      const before = db.apiKeys.length;
+      db.apiKeys = db.apiKeys.filter((k) => !matches(k as unknown as Record<string, unknown>, args.where));
+      if (before !== db.apiKeys.length) await persist();
+      return { count: before - db.apiKeys.length };
     },
   },
   async $transaction(ops: Array<Promise<unknown>>) {

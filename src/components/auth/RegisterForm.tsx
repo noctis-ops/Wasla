@@ -28,6 +28,7 @@ export function RegisterForm() {
   });
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     if (params.get("username")) setForm((f) => ({ ...f, username: params.get("username") ?? "" }));
@@ -41,6 +42,29 @@ export function RegisterForm() {
     if (goal === "store") return "مرحباً! متجرك القريب من قلبك — منتجات مختارة بعناية، وشحن يصل إليك.";
     return "أهلاً بك في صفحتي! كل روابطي وخدماتي في مكان واحد.";
   }, [form.bio, goal]);
+
+  async function generateBio() {
+    if (!form.bio.trim()) {
+      return toast("اكتب وصفاً في الحقل أولاً", "error");
+    }
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/ai/generate-bio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: form.bio, goal }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "تعذر التوليد");
+      setForm((f) => ({ ...f, bio: data.bio.text }));
+      setGenerated(true);
+      toast("تم توليد النبذة");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "تعذر التوليد", "error");
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   function next() {
     if (step === 0 && !goal) return toast("اختر هدفاً للمتابعة", "error");
@@ -157,8 +181,8 @@ export function RegisterForm() {
             value={form.bio}
             onChange={(e) => setForm({ ...form, bio: e.target.value })}
           />
-          <button className="btn-ghost px-5 py-2.5 text-sm" onClick={() => setGenerated((g) => !g)}>
-            {generated ? "إخفاء المعاينة" : "✦ توليد صياغة جاهزة"}
+          <button className="btn-ghost px-5 py-2.5 text-sm" onClick={generateBio} disabled={generating}>
+            {generating ? "… جارٍ التوليد" : generated ? "✦ توليد من جديد" : "✦ توليد صياغة جاهزة"}
           </button>
           {generated && (
             <div className="rounded-r3 border border-wasla-vl-2 bg-wasla-deep/50 p-5">

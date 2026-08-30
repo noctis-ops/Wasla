@@ -27,9 +27,9 @@ const mainNav: NavItem[] = [
 
 const toolsNav: NavItem[] = [
   { label: "الأدوات المجانية", href: "/tools", icon: "🧰" },
-  { label: "الملفات", href: "#", icon: "🗂️", soon: true },
-  { label: "vCards", href: "#", icon: "💳", soon: true },
-  { label: "الإحالة", href: "#", icon: "🎁", soon: true },
+  { label: "الملفات", href: "/files", icon: "🗂️" },
+  { label: "vCards", href: "/vcard", icon: "💳" },
+  { label: "الإحالة", href: "/referral", icon: "🎁" },
 ];
 
 const settingsNav: NavItem[] = [

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
 
@@ -17,17 +17,143 @@ const sections = [
   { id: "danger", label: "منطقة الخطر", icon: "⚠️" },
 ];
 
-export default function SettingsContent({ user }: { user: { username: string; name: string; email: string } }) {
+type NotifPrefs = { email: boolean; push: boolean; sms: boolean };
+type Prefs = {
+  theme?: string;
+  notif?: NotifPrefs;
+  domain?: string;
+  branding?: boolean;
+};
+
+type Sess = { id: string; createdAt: string; expiresAt: string; ip: string | null; userAgent: string | null; current: boolean };
+type ApiK = { id: string; name: string; prefix: string; lastUsed: string | null; createdAt: string };
+
+export default function SettingsContent({
+  user,
+  usage = { pages: 1, links: 0, qr: 0 },
+}: {
+  user: { username: string; name: string; email: string; bio?: string | null };
+  usage?: { pages: number; links: number; qr: number };
+}) {
   const { toast } = useToast();
   const [active, setActive] = useState("profile");
   const [name, setName] = useState(user.name);
-  const [bio, setBio] = useState("");
-  const [theme, setTheme] = useState("aurora");
-  const [notif, setNotif] = useState({ email: true, push: true, sms: false });
+  const [bio, setBio] = useState(user.bio ?? "");
+  const [saving, setSaving] = useState(false);
+  const [prefs, setPrefs] = useState<Prefs>({ theme: "aurora", notif: { email: true, push: true, sms: false }, domain: "" });
+  const [keys, setKeys] = useState<ApiK[]>([]);
+  const [sessions, setSessions] = useState<Sess[]>([]);
+  const [newKey, setNewKey] = useState("");
+  const [domainInput, setDomainInput] = useState("");
 
-  function save() {
-    localStorage.setItem("wasla-settings", JSON.stringify({ name, bio, theme, notif }));
-    toast("تم حفظ الإعدادات");
+  const loadPrefs = async () => {
+    try {
+      const res = await fetch("/api/settings");
+      if (res.ok) {
+        const data = await res.json();
+        setPrefs({ theme: "aurora", notif: { email: true, push: true, sms: false }, domain: "", ...data.preferences });
+        setDomainInput(data.preferences?.domain ?? "");
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    loadPrefs();
+    fetch("/api/api-keys").then((r) => r.ok && r.json()).then((d) => d?.keys && setKeys(d.keys)).catch(() => {});
+    fetch("/api/sessions").then((r) => r.ok && r.json()).then((d) => d?.sessions && setSessions(d.sessions)).catch(() => {});
+  }, []);
+
+  async function savePrefs(extra?: Record<string, unknown>) {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: prefs.theme, notif: prefs.notif, domain: domainInput, branding: true, ...extra }),
+      });
+      if (!res.ok) throw new Error("تعذر الحفظ");
+      toast("تم حفظ الإعدادات");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر الحفظ", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveProfile() {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, bio }),
+      });
+      if (!res.ok) throw new Error("تعذر حفظ الملف");
+      toast("تم حفظ الملف الشخصي ✅");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر الحفظ", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    const currentPassword = (e.target as HTMLFormElement).currentPassword.value;
+    const newPassword = (e.target as HTMLFormElement).newPassword.value;
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "تعذر التغيير");
+      toast("تم تغيير كلمة المرور ✅");
+      (e.target as HTMLFormElement).reset();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "تعذر التغيير", "error");
+    }
+  }
+
+  async function createKey() {
+    const n = window.prompt("اسم المفتاح");
+    if (n === null) return;
+    try {
+      const res = await fetch("/api/api-keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n || "مفتاح API" }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "خطأ");
+      setNewKey(data.key.raw);
+      setKeys([{ id: data.key.id, name: data.key.name, prefix: data.key.prefix, lastUsed: null, createdAt: new Date().toISOString() }, ...keys]);
+      toast("تم إنشاء المفتاح — انسخه الآن");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر الإنشاء", "error");
+    }
+  }
+
+  async function removeKey(id: string) {
+    await fetch(`/api/api-keys/${id}`, { method: "DELETE" });
+    setKeys(keys.filter((k) => k.id !== id));
+    toast("تم حذف المفتاح");
+  }
+
+  async function rotateKey(id: string) {
+    try {
+      const res = await fetch(`/api/api-keys/${id}`, { method: "PATCH" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "خطأ");
+      setNewKey(data.key.raw);
+      setKeys(keys.map((k) => (k.id === id ? { ...k, prefix: data.key.prefix } : k)));
+      toast("تم إنشاء مفتاح جديد — انسخه الآن");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "تعذر التجديد", "error");
+    }
+  }
+
+  async function endSession(id: string) {
+    await fetch(`/api/sessions/${id}`, { method: "DELETE" });
+    setSessions(sessions.filter((s) => s.id !== id));
+    toast("تم إنهاء الجلسة");
   }
 
   return (
@@ -62,16 +188,22 @@ export default function SettingsContent({ user }: { user: { username: string; na
             </div>
             <Field label="الاسم"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="نبذة"><textarea className="input min-h-[90px] resize-none" value={bio} onChange={(e) => setBio(e.target.value)} /></Field>
-            <SaveButton onClick={save} />
+            <button className="btn-primary px-6 py-2.5" onClick={saveProfile} disabled={saving}>{saving ? "جارٍ…" : "حفظ الملف"}</button>
           </Section>
         )}
 
         {active === "account" && (
           <Section title="الحساب والأمان">
             <Field label="البريد"><input className="input" value={user.email} disabled /></Field>
-            <Field label="كلمة المرور"><input type="password" className="input" placeholder="••••••••" /></Field>
+            <form onSubmit={changePassword} className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="كلمة المرور الحالية"><input type="password" name="currentPassword" className="input" required /></Field>
+                <Field label="كلمة المرور الجديدة"><input type="password" name="newPassword" className="input" required minLength={6} /></Field>
+              </div>
+              <button className="btn-primary px-6 py-2.5">تحديث كلمة المرور</button>
+            </form>
             <div className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
-              <div><p className="text-sm font-bold">المصادقة الثنائية</p><p className="text-xs text-t3">إضافة طبقة حماية إضافية (قريباً)</p></div>
+              <div><p className="text-sm font-bold">المصادقة الثنائية 2FA</p><p className="text-xs text-t3">حماية إضافية لحسابك (قريباً)</p></div>
               <Toggle checked={false} onChange={() => toast("2FA قيد التطوير", "info")} />
             </div>
           </Section>
@@ -81,11 +213,19 @@ export default function SettingsContent({ user }: { user: { username: string; na
           <Section title="الإشعارات">
             {(["email", "push", "sms"] as const).map((k) => (
               <div key={k} className="mb-3 flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
-                <p className="text-sm capitalize">{k === "email" ? "البريد" : k === "push" ? "التطبيق" : "SMS"}</p>
-                <Toggle checked={notif[k]} onChange={() => setNotif({ ...notif, [k]: !notif[k] })} />
+                <p className="text-sm">{k === "email" ? "البريد" : k === "push" ? "التطبيق" : "SMS"}</p>
+                <Toggle
+                  checked={(prefs.notif?.[k] ?? false)}
+                  onChange={() =>
+                    setPrefs({
+                      ...prefs,
+                      notif: { ...(prefs.notif as NotifPrefs), [k]: !prefs.notif![k] },
+                    })
+                  }
+                />
               </div>
             ))}
-            <SaveButton onClick={save} />
+            <button className="btn-primary px-6 py-2.5" onClick={() => savePrefs()}>حفظ</button>
           </Section>
         )}
 
@@ -93,14 +233,23 @@ export default function SettingsContent({ user }: { user: { username: string; na
           <Section title="المظهر">
             <div className="mb-4 flex flex-wrap gap-3">
               {["aurora", "mint", "amber", "rose", "sky"].map((t) => (
-                <button key={t} onClick={() => setTheme(t)} className={cn("h-10 w-10 rounded-full border-2", theme === t ? "border-white" : "border-transparent")} style={{ background: { aurora: "#7c3aed", mint: "#0d9488", amber: "#f59e0b", rose: "#e11d48", sky: "#38bdf8" }[t] as string }} />
+                <button
+                  key={t}
+                  onClick={() => setPrefs({ ...prefs, theme: t })}
+                  className={cn("h-10 w-10 rounded-full border-2", prefs.theme === t ? "border-white" : "border-transparent")}
+                  style={{ background: { aurora: "#7c3aed", mint: "#0d9488", amber: "#f59e0b", rose: "#e11d48", sky: "#38bdf8" }[t] as string }}
+                />
               ))}
             </div>
             <div className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
               <p className="text-sm">وضع داكن</p>
               <Toggle checked onChange={() => toast("الوضع الداكن مفعّل دائماً", "info")} />
             </div>
-            <SaveButton onClick={save} />
+            <div className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
+              <p className="text-sm">شعار «صُنع بوصلة» على الخطة المجانية</p>
+              <Toggle checked={prefs.branding !== false} onChange={() => setPrefs({ ...prefs, branding: prefs.branding === false })} />
+            </div>
+            <button className="btn-primary px-6 py-2.5" onClick={() => savePrefs()}>حفظ</button>
           </Section>
         )}
 
@@ -110,47 +259,77 @@ export default function SettingsContent({ user }: { user: { username: string; na
               <p className="font-bold">الخطة الحالية: مجانية</p>
               <p className="mt-1 text-sm text-t3">3 صفحات · 10 روابط · 3 QR · تحليلات 14 يوم</p>
             </div>
-            <p className="mt-4 text-sm text-t3">سجل الفواتير سيظهر هنا بعد تفعيل الدفع.</p>
+            <p className="mt-4 text-sm text-t3">سجل الفواتير سيظهر هنا بعد تفعيل الدفع. قارن الخطط في صفحة التسعير.</p>
           </Section>
         )}
 
         {active === "usage" && (
           <Section title="الاستخدام">
-            <UsageBar label="صفحات Bio" used={1} total={3} />
-            <UsageBar label="روابط مختصرة" used={0} total={10} />
-            <UsageBar label="QR Codes" used={0} total={3} />
+            <UsageBar label="صفحات Bio" used={usage.pages} total={3} />
+            <UsageBar label="روابط مختصرة" used={usage.links} total={10} />
+            <UsageBar label="QR Codes" used={usage.qr} total={3} />
           </Section>
         )}
 
         {active === "api" && (
           <Section title="مفاتيح API">
-            <p className="mb-4 text-sm text-t3">مفاتيح الوصول للبرمجة تظهر هنا بعد نشاط API حقيقي.</p>
-            <button className="btn-ghost px-4 py-2 text-sm" onClick={() => toast("مدخل مفاتيح API قيد التطوير", "info")}>إنشاء مفتاح</button>
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-sm text-t3">أنشئ مفاتيح للوصول البرمجي إلى روابطك.</p>
+              <button className="btn-primary px-4 py-2 text-sm" onClick={createKey}>إنشاء مفتاح</button>
+            </div>
+            {newKey && (
+              <div className="mb-4 rounded-r2 border border-wasla-green/40 bg-wasla-green/10 p-4">
+                <p className="text-xs text-t3">انسخ المفتاح الآن — لن يُعرض مرة أخرى:</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <code className="flex-1 overflow-x-auto text-sm text-t1">{newKey}</code>
+                  <button className="btn-ghost px-3 py-1 text-xs" onClick={() => navigator.clipboard.writeText(newKey)}>نسخ</button>
+                </div>
+              </div>
+            )}
+            <div className="space-y-3">
+              {keys.map((k) => (
+                <div key={k.id} className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
+                  <div>
+                    <p className="text-sm font-bold">{k.name}</p>
+                    <p className="font-mono text-xs text-t3">wasla_{k.prefix}…</p>
+                    <p className="text-xs text-t4">آخر استخدام: {k.lastUsed ?? "لا يوجد"}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="text-xs text-t3 hover:text-t1" onClick={() => rotateKey(k.id)}>تجديد</button>
+                    <button className="text-xs text-rose" onClick={() => removeKey(k.id)}>حذف</button>
+                  </div>
+                </div>
+              ))}
+              {keys.length === 0 && <p className="text-sm text-t3">لا توجد مفاتيح بعد.</p>}
+            </div>
           </Section>
         )}
 
         {active === "sessions" && (
           <Section title="الجلسات النشطة">
-            <SessionRow device="هذا الجهاز" location="صنعاء" now />
-            <SessionRow device="iPhone 15" location="عدن" />
-            <SessionRow device="Windows" location="الرياض" />
+            {sessions.map((s) => (
+              <SessionRow key={s.id} device={s.userAgent || "جهاز آخر"} location={s.ip || "—"} now={s.current} onEnd={() => endSession(s.id)} />
+            ))}
+            {sessions.length === 0 && <p className="text-sm text-t3">لا توجد جلسات مسجلة.</p>}
           </Section>
         )}
 
         {active === "domain" && (
           <Section title="Domain مخصص">
-            <Field label="المجال"><input className="input" placeholder="yourdomain.com" /></Field>
+            <Field label="المجال">
+              <input className="input" placeholder="yourdomain.com" value={domainInput} onChange={(e) => setDomainInput(e.target.value)} />
+            </Field>
             <div className="mt-4 rounded-r2 border border-wasla-rim p-4 text-sm text-t3">
               أضف سجل <span className="font-mono text-t1">CNAME</span> يشير إلى <span className="font-mono text-t1">wasla.me</span> لتفعيل المجال.
             </div>
-            <SaveButton onClick={() => toast("تم حفظ إعدادات المجال", "info")} />
+            <button className="btn-primary px-6 py-2.5" onClick={() => savePrefs()}>حفظ المجال</button>
           </Section>
         )}
 
         {active === "danger" && (
           <Section title="منطقة الخطر">
             <DangerRow label="تصدير بياناتي" desc="نزّل نسخة من بياناتك بصيغة JSON" action="تصدير" onClick={() => toast("صادر البيانات قيد التطوير", "info")} />
-            <DangerRow label="حذف الحساب نهائياً" desc="لا يمكن التراجع عن هذه العملية" action="حذف" danger onClick={() => toast("منع في الوضع التجريبي", "error")} />
+            <DangerRow label="حذف الحساب نهائياً" desc="لا يمكن التراجع عن هذه العملية" action="حذف" danger onClick={() => toast("محظور في الوضع التجريبي", "error")} />
           </Section>
         )}
       </div>
@@ -164,22 +343,26 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <div><label className="label">{label}</label>{children}</div>;
 }
-function SaveButton({ onClick }: { onClick: () => void }) {
-  return <button className="btn-primary px-6 py-2.5" onClick={onClick}>حفظ</button>;
-}
 function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
-  return <button onClick={onChange} className={cn("relative h-6 w-11 rounded-full transition-colors", checked ? "bg-wasla-violet-2" : "bg-white/10")}><span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all", checked ? "right-0.5" : "right-[22px]")} /></button>;
+  return (
+    <button onClick={onChange} className={cn("relative h-6 w-11 rounded-full transition-colors", checked ? "bg-wasla-violet-2" : "bg-white/10")}>
+      <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all", checked ? "right-0.5" : "right-[22px]")} />
+    </button>
+  );
 }
 function UsageBar({ label, used, total }: { label: string; used: number; total: number }) {
   return (
-    <div><div className="mb-1 flex justify-between text-sm"><span>{label}</span><span className="font-mono text-t3">{used}/{total}</span></div><div className="h-2 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-wasla-grad-primary" style={{ width: `${(used / total) * 100}%` }} /></div></div>
+    <div>
+      <div className="mb-1 flex justify-between text-sm"><span>{label}</span><span className="font-mono text-t3">{used}/{total}</span></div>
+      <div className="h-2 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-wasla-grad-primary" style={{ width: `${(used / total) * 100}%` }} /></div>
+    </div>
   );
 }
-function SessionRow({ device, location, now }: { device: string; location: string; now?: boolean }) {
+function SessionRow({ device, location, now, onEnd }: { device: string; location: string; now?: boolean; onEnd: () => void }) {
   return (
     <div className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
       <div><p className="text-sm font-bold">{device}{now && " (هذا الجهاز)"}</p><p className="text-xs text-t3">{location}</p></div>
-      {!now && <button className="text-xs text-rose">إنهاء</button>}
+      {!now && <button className="text-xs text-rose" onClick={onEnd}>إنهاء</button>}
     </div>
   );
 }
@@ -187,7 +370,7 @@ function DangerRow({ label, desc, action, danger, onClick }: { label: string; de
   return (
     <div className="flex items-center justify-between rounded-r2 border border-wasla-rim p-4">
       <div><p className={cn("text-sm font-bold", danger && "text-rose")}>{label}</p><p className="text-xs text-t3">{desc}</p></div>
-      <button onClick={onClick} className={cn("rounded-r2 px-4 py-2 text-xs", danger ? "bg-wasla-rose/15 text-wasla-rose" : "btn-ghost")}>{action}</button>
+      <button onClick={onClick} className={cn("rounded-r2 px-4 py-2 text-xs", danger ? "bg-wasla-rose/15 text-wasla-rose" : "text-t2")}>{action}</button>
     </div>
   );
 }

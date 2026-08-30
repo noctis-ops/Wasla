@@ -36,9 +36,12 @@ npm start       # يشغّل نسخة الإنتاج على http://localhost:300
 | `/links` | إدارة الروابط المختصرة (إنشاء/إيقاف/حذف/تصدير CSV) |
 | `/qr-studio` | استوديو QR بتوليد حقيقي (qrcode.react) |
 | `/analytics` | تحليلات مبنية على نقرات حقيقية من قاعدة البيانات |
-| `/settings` | 10 أقسام إعدادات |
-| `/pricing` | التسعير مع محرك أسعار العملات (ER + YER) |
-| `/tools` | 115+ أداة، 10 منها تعمل فعلياً في المتصفح |
+| `/settings` | 10 أقسام إعدادات مربوطة بالـ API (ملف، كلمة مرور، إشعارات، مفاتيح، جلسات، مجال) |
+| `/files` | إدارة الملفات (روابط ملفات قابلة للمشاركة) |
+| `/vcard` | مولّد vCard مع تحميل `.vcf` |
+| `/referral` | لوحة برنامج الإحالة برابط خاص |
+| `/pricing` | التسعير مع محرك أسعار العملات (ER عبر Proxy + YER) |
+| `/tools` | 115+ أداة، 27 منها تعمل فعلياً في المتصفح |
 | `/[username]` | صفحة Bio العامة لأي مستخدم |
 | `/404` | صفحة خطأ مخصصة |
 
@@ -58,10 +61,14 @@ npm start       # يشغّل نسخة الإنتاج على http://localhost:300
 ### الواجهات البرمجية الأساسية
 
 - `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/logout`
+- `PATCH /api/auth/password` · `GET/POST /api/settings` · `PATCH /api/account`
 - `GET/POST /api/links` · `PATCH/DELETE /api/links/[code]` · `GET /r/[code]` (إعادة توجيه + تتبع)
 - `GET/POST /api/bio-pages`
 - `GET/POST /api/qr` · `DELETE /api/qr/[id]`
-- `GET /api/exchange-rates` (يُخطط له من خلال الخادم بدل اتصال المتصفح المباشر)
+- `GET/POST /api/api-keys` · `PATCH/DELETE /api/api-keys/[id]`
+- `GET /api/sessions` · `DELETE /api/sessions/[id]`
+- `GET/POST /api/files` · `GET /api/referral`
+- `POST /api/ai/generate-bio` · `GET /api/exchange-rates` (proxy من الخادم) · `GET /api/analytics/summary`
 
 ---
 
