@@ -1,33 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="wasla-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#b960ff"/>
-      <stop offset="55%" stop-color="#8e2bff"/>
-      <stop offset="100%" stop-color="#6a1bd0"/>
+      <stop offset="0%" stop-color="#b45cff"/>
+      <stop offset="55%" stop-color="#8f2cf0"/>
+      <stop offset="100%" stop-color="#6d1fd6"/>
     </linearGradient>
-    <radialGradient id="wasla-glow" cx="52%" cy="50%" r="55%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.08"/>
+    <radialGradient id="wasla-glow" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="512" height="512" rx="126" fill="url(#wasla-bg)"/>
-  <rect width="512" height="512" rx="126" fill="url(#wasla-glow)"/>
-  <!-- شعار وصلة: لانهاية متّصلة + حلقة واو -->
-  <path
-    d="M142 232
-       C184 162 278 158 306 224
-       C330 280 352 314 390 322
-       C434 330 462 296 454 258
-       C446 222 408 208 380 228
-       C350 250 344 288 322 316
-       C298 346 254 360 216 342
-       C172 322 148 272 172 232
-       C194 198 244 200 272 232
-       C300 262 318 292 344 306"
-    fill="none"
-    stroke="#ffffff"
-    stroke-width="32"
-    stroke-linecap="round"
-    stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="128" fill="url(#wasla-bg)"/>
+  <rect width="512" height="512" rx="128" fill="url(#wasla-glow)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <!-- حلقة اللانهاية اليسرى -->
+    <circle cx="192" cy="234" r="90"/>
+    <!-- رأس الواو: حلقة يمنى أصغر -->
+    <circle cx="344" cy="214" r="74"/>
+    <!-- ذيل الواو: ينزل من أسفل الحلقة اليمنى ويتكوّن من خطاف انسيابي -->
+    <path d="M352 290 C340 332 304 356 270 342 C246 332 254 306 280 306"/>
+  </g>
 </svg>
