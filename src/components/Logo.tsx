@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * علامة «وصلة» — الشعار المعتمد المطابق للمرجع.
+ * علامة «وصلة» — الشعار المعتمد المطابق للمرجع البصري.
  * القاعدة: النص العربي «وصلة» يبقى بعنصر HTML منفصل، و SVG يحمل العلامة فقط
  * (حلقة لانهاية يسرى + رأس واو بحلقة صغرى + ذيل واو منسدل) بدون أي <text>.
  */
@@ -18,22 +18,16 @@ export function LogoMark({ size = 40, className }: { size?: number; className?: 
     >
       <defs>
         <linearGradient id="wasla-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#b45cff" />
-          <stop offset="55%" stopColor="#8f2cf0" />
-          <stop offset="100%" stopColor="#6d1fd6" />
+          <stop offset="0%" stopColor="#d24dff" />
+          <stop offset="55%" stopColor="#a121f0" />
+          <stop offset="100%" stopColor="#7a16cf" />
         </linearGradient>
-        <radialGradient id="wasla-logo-glow" cx="50%" cy="50%" r="52%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </radialGradient>
       </defs>
       <rect width="512" height="512" rx="128" fill="url(#wasla-logo-bg)" />
-      <rect width="512" height="512" rx="128" fill="url(#wasla-logo-glow)" />
-      <g fill="none" stroke="#ffffff" strokeWidth="40" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="192" cy="234" r="90" />
-        <circle cx="344" cy="214" r="74" />
-        <path d="M352 290 C340 332 304 356 270 342 C246 332 254 306 280 306" />
+      <g fill="none" stroke="#ffffff" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="198" cy="240" r="92" />
+        <circle cx="346" cy="216" r="72" />
+        <path d="M340 292 C322 344 280 380 240 366 C216 356 216 326 242 318 C258 313 268 324 258 336" />
       </g>
     </svg>
   );
