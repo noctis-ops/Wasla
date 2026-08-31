@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 /**
- * علامة «وصلة» — Flat minimalist app icon.
+ * علامة «وصلة» — أيقونة تطبيق مسطحة.
  * القاعدة: النص العربي «وصلة» يبقى بعنصر HTML منفصل، و SVG يحمل العلامة فقط
- * (حلقة لانهاية يسرى + رأس واو بحلقة صغرى + ذيل واو منسدل) بدون أي <text>.
+ * (لانهاية مترابطة + واو عربية) بدون أي <text>.
  */
 export function LogoMark({ size = 40, className }: { size?: number; className?: string }) {
   return (
@@ -17,21 +17,33 @@ export function LogoMark({ size = 40, className }: { size?: number; className?: 
       className={cn("shrink-0", className)}
     >
       <defs>
-        <linearGradient id="wasla-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#9333ea" />
+        <linearGradient id="wasla-logo-bg" x1="18%" y1="12%" x2="88%" y2="92%">
+          <stop offset="0%" stopColor="#a855f7" />
+          <stop offset="45%" stopColor="#9333ea" />
           <stop offset="100%" stopColor="#7c3aed" />
         </linearGradient>
-        <radialGradient id="wasla-logo-glow" cx="50%" cy="46%" r="55%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.14" />
-          <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
+        <linearGradient id="wasla-logo-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#ede9fe" />
+        </linearGradient>
+        <radialGradient id="wasla-logo-glow" cx="38%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.30" />
+          <stop offset="50%" stopColor="#ffffff" stopOpacity="0.10" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width="512" height="512" rx="120" fill="url(#wasla-logo-bg)" />
-      <rect width="512" height="512" rx="120" fill="url(#wasla-logo-glow)" />
-      <g fill="none" stroke="#ffffff" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="200" cy="243" r="90" />
-        <circle cx="342" cy="219" r="70" />
-        <path d="M336 284 C326 332 296 368 252 364 C224 360 226 328 252 330" />
+      <rect width="512" height="512" rx="116" fill="url(#wasla-logo-bg)" />
+      <rect width="512" height="512" rx="116" fill="url(#wasla-logo-glow)" />
+      <g
+        fill="none"
+        stroke="url(#wasla-logo-stroke)"
+        strokeWidth="28"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="198" cy="220" r="68" />
+        <circle cx="320" cy="212" r="68" />
+        <path d="M318 278 C322 318 300 356 256 358 C220 360 202 338 216 320 C230 302 254 306 252 326" />
       </g>
     </svg>
   );

@@ -1,6 +1,6 @@
 const stats = [
   { label: "نقرات شهرية", value: "2.4M" },
-  { label: "أداة مجانية", value: "115+" },
+  { label: "أداة مجانية", value: "119" },
   { label: "دولة مستخدِمة", value: "14" },
   { label: "متوفر بالريال", value: "YER" },
 ];

@@ -1,6 +1,6 @@
 import "server-only";
 
-type MailResult = { ok: boolean; mode: "resend" | "dev"; devLink?: string };
+type MailResult = { ok: boolean; mode: "resend" | "smtp" | "dev"; devLink?: string };
 
 /**
  * إرسال بريد حقيقي عبر Resend عند توفر مفتاح، وإلا «وضع تطوير» يعيد الرابط.
@@ -38,5 +38,36 @@ export async function sendPasswordReset(email: string, token: string): Promise<M
     }
   }
 
+  // SMTP متوافق (Gmail، SES، SendGrid، Mailgun...) عبر رابط TLS
+  const smtpHost = process.env.SMTP_HOST;
+  if (smtpHost && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    try {
+      const port = Number(process.env.SMTP_PORT ?? 587);
+      const nodemailer = (await import("nodemailer")).default;
+      const transport = nodemailer.createTransport({
+        host: smtpHost,
+        port,
+        secure: port === 465,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      });
+      await transport.sendMail({
+        from: process.env.EMAIL_FROM ?? process.env.SMTP_USER,
+        to: email,
+        subject: "استعادة كلمة المرور — وصلة",
+        html: `<div style="font-family:system-ui;direction:rtl;text-align:right;max-width:480px;margin:0 auto;padding:24px;border:1px solid #eee;border-radius:16px">
+          <h2 style="color:#7c3aed">وصلة</h2>
+          <p>مرحباً،</p>
+          <p>استلمنا طلباً لاستعادة كلمة مرور حسابك. اضغط الرابط التالي خلال 30 دقيقة:</p>
+          <p style="margin:20px 0"><a href="${link}" style="background:#7c3aed;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none">إعادة تعيين كلمة المرور</a></p>
+          <p style="color:#666;font-size:13px">إذا لم تطلب ذلك، تجاهل هذا البريد.</p>
+        </div>`,
+      });
+      return { ok: true, mode: "smtp" };
+    } catch (err) {
+      console.error("smtp email error", err);
+    }
+  }
+
+  // وضع تطوير (بلا مفتاح): يرجع الرابط للمطوّر ولا يرسل بريداً فعلياً.
   return { ok: true, mode: "dev", devLink: link };
 }

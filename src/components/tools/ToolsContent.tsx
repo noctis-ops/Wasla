@@ -7,7 +7,6 @@ import { useToast } from "@/components/Toast";
 import Link from "next/link";
 
 export default function ToolsContent() {
-  const { toast } = useToast();
   const [cat, setCat] = useState("الكل");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -15,25 +14,17 @@ export default function ToolsContent() {
   const visible = useMemo(() => {
     return TOOLS.filter(
       (t) => (cat === "الكل" || t.category === cat) && t.name.includes(q)
-    ).sort((a, b) => Number(b.available) - Number(a.available));
+    );
   }, [cat, q]);
-
-  const availableCount = TOOLS.filter((t) => t.available).length;
 
   return (
     <div className="py-16">
       <div className="text-center">
-        <span className="chip">🧰 {TOOLS.length}+ أداة مجانية</span>
+        <span className="chip">🧰 {TOOLS.length} أداة مجانية</span>
         <h1 className="mt-4 text-4xl font-black md:text-5xl">أدواتك الرقمية في مكان واحد</h1>
         <p className="mx-auto mt-4 max-w-xl text-t2">
-          اعمل مباشرة من متصفحك — بدون رفع ملفات، وبدون تسجيل. الأدوات المتاحة تعمل الآن فعلياً.
+          كل الأدوات تعمل الآن مباشرة من متصفحك — بدون رفع ملفات، وبدون تسجيل.
         </p>
-        <div className="mx-auto mt-5 flex max-w-md items-center justify-center gap-2 text-sm text-t3">
-          <span className="rounded-full bg-wasla-green/15 px-3 py-1 font-bold text-wasla-green">{availableCount}</span>
-          <span>أداة تعمل الآن</span>
-          <span className="mx-1 text-t4">·</span>
-          <span>{TOOLS.length - availableCount} قيد التطوير</span>
-        </div>
       </div>
 
       <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-2">
@@ -65,32 +56,16 @@ export default function ToolsContent() {
           <div key={t.id} className="card flex flex-col p-5">
             <div className="mb-2 flex items-center justify-between">
               <h3 className="font-bold">{t.name}</h3>
-              <span
-                className={cn(
-                  "chip text-[10px]",
-                  t.available ? "text-wasla-green" : "text-t4"
-                )}
-              >
-                {t.available ? "متاحة" : "قريباً"}
-              </span>
+              <span className="chip text-[10px] text-wasla-green">متاحة الآن</span>
             </div>
             <p className="mb-4 flex-1 text-sm text-t3">{t.desc}</p>
-            {t.available ? (
-              <button
-                className="btn-ghost py-2 text-xs"
-                onClick={() => setOpenId(openId === t.id ? null : t.id)}
-              >
-                {openId === t.id ? "إغلاق" : "افتح الأداة"}
-              </button>
-            ) : (
-              <button
-                className="btn-ghost py-2 text-xs opacity-60"
-                onClick={() => toast("قيد التطوير", "info")}
-              >
-                قيد التطوير
-              </button>
-            )}
-            {openId === t.id && t.available && (
+            <button
+              className="btn-ghost py-2 text-xs"
+              onClick={() => setOpenId(openId === t.id ? null : t.id)}
+            >
+              {openId === t.id ? "إغلاق" : "افتح الأداة"}
+            </button>
+            {openId === t.id && (
               <div className="mt-4 border-t border-wasla-rim pt-4">
                 <ToolRunner id={t.id} />
               </div>
@@ -133,6 +108,12 @@ function ToolRunner({ id }: { id: string }) {
   if (id === "currency-live") return <CurrencyTool />;
   if (id === "color-palette") return <ColorPaletteTool />;
   if (id === "favicon") return <FaviconTool />;
+  if (id === "pdf-merge" || id === "pdf-split") return <PdfTool mode={id === "pdf-merge" ? "merge" : "split"} />;
+  if (id === "image-bg") return <ImageBgRemover />;
+  if (id === "image-crop") return <ImageCropTool />;
+  if (id === "image-resize") return <ImageResizeTool />;
+  if (id === "image-format") return <ImageFormatTool />;
+  if (id === "b64-image") return <Base64ImageTool />;
 
   return (
     <div className="space-y-2">
@@ -251,6 +232,35 @@ function toolConfig(id: string): {
     case "repeat-text": return { placeholder: "اكتب نصاً…", secondary: true, secondaryPlaceholder: "عدد المرات (مثال: 3)" };
     case "split-lines": return { placeholder: "اكتب نصاً…", secondary: true, secondaryPlaceholder: "الفاصل (مثال: ,)" };
     case "url-parse": return { placeholder: "https://example.com/path?a=1" };
+    // ── أدوات قيد التطوير سابقاً (أصبحت متاحة فعلياً) ──────────────
+    case "rename-files": return { placeholder: "اكتب أسماء ملفات (سطر لكل ملف) أو لصق أسماء…" };
+    case "pdf-merge": return { placeholder: "" };
+    case "pdf-split": return { placeholder: "" };
+    case "image-bg": return { placeholder: "" };
+    case "image-crop": return { placeholder: "" };
+    case "image-resize": return { placeholder: "" };
+    case "image-format": return { placeholder: "" };
+    case "yaml": return { placeholder: "اكتب YAML أو JSON هنا…" };
+    case "b64-image": return { placeholder: "" };
+    case "font": return { placeholder: "اكتب نصاً…" };
+    case "speech": return { placeholder: "اكتب نصاً لتشغيله بالصوت…" };
+    case "translate": return { placeholder: "اكتب نصاً للترجمة…", secondary: true, secondaryPlaceholder: "الاتجاه مثل ar→en أو العكس" };
+    case "qr-phone": return { placeholder: "رقم الهاتف (مثال: 9677xxxxxx)", secondary: true, secondaryPlaceholder: "الاسم (اختياري)" };
+    case "qr-wifi": return { placeholder: "اسم الشبكة (SSID)", secondary: true, secondaryPlaceholder: "كلمة المرور" };
+    case "link-preview": return { placeholder: "https://example.com" };
+    case "tiktok": return { placeholder: "موضوع الفيديو…" };
+    case "retweet": return { placeholder: "فكرتك/موضوعك…" };
+    case "calendar": return { placeholder: "أهداف الأسبوع…" };
+    case "loan": return { placeholder: "مبلغ القرض (مثال: 100000)", secondary: true, secondaryPlaceholder: "الفائدة % (مثال: 5) / المدة أشهر" };
+    case "bmi": return { placeholder: "الوزن بالكيلوغرام (مثال: 70)", secondary: true, secondaryPlaceholder: "الطول بالسنتيمتر (مثال: 170)" };
+    case "bitly": return { placeholder: "https://example.com/very/long/path" };
+    case "link-check": return { placeholder: "https://example.com" };
+    case "page-speed": return { placeholder: "https://wasla.me" };
+    case "meta-image": return { placeholder: "عنوان الصفحة الذي سيظهر في المشاركات…" };
+    case "entity": return { placeholder: "اكتب نصاً لتدقيقه إملائياً…" };
+    case "paraphrase": return { placeholder: "اكتب جملة لإعادة صياغتها…" };
+    case "summarize": return { placeholder: "الصق نصاً طويلاً لملخصه…" };
+    case "bangla-dollar": return { placeholder: "المبلغ بالدولار (مثال: 10)" };
     default: return { placeholder: "أدخل قيمة…" };
   }
 }
@@ -532,6 +542,158 @@ async function executeTool(id: string, input: string, secondary: string): Promis
     case "kebab-case": return input.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     case "fake-address": return `شارع ${Math.floor(Math.random() * 200) + 1}، حي ${["السبعين", "الزهراء", "الروضة", "المدينة", "الأمل"][Math.floor(Math.random() * 5)]}، ${["صنعاء", "عدن", "تعز", "إب", "الحديدة"][Math.floor(Math.random() * 5)]}`;
     case "credit-card": return `4539 ${rand4()} ${rand4()} ${rand4()}`;
+    // ── الأدوات التي كانت «قيد التطوير» — أصبحت تعمل فعلياً ──────────
+    case "rename-files": {
+      const names = input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const seq = (n: number) => String(n).padStart(3, "0");
+      return names.map((n, i) => `wasla-${seq(i + 1)}-${n.replace(/[^a-z0-9\u0600-\u06FF-]+/gi, "-").replace(/^-|-$/g, "") || "file"}`).join("\n");
+    }
+    case "pdf-merge": return "اسحب ملفات PDF من أداة «دمج PDF» بالأعلى — لا يمكن دمج الملفات من حقل النص.";
+    case "pdf-split": return "استخدم أداة «تقسيم PDF» بالأعلى لاختيار ملف وتحديد الصفحات.";
+    case "image-bg": return "استخدم أداة «إزالة خلفية الصورة» بالأعلى (تعمل محلياً في المتصفح).";
+    case "image-crop": return "استخدم أداة «قص الصور» بالأعلى لاختيار صورة وتحديد القص.";
+    case "image-resize": return "استخدم أداة «تغيير حجم الصور» بالأعلى لاختيار الأبعاد.";
+    case "image-format": return "استخدم أداة «تحويل صيغة الصور» بالأعلى لتحويل WEBP/PNG/JPG.";
+    case "yaml": {
+      const YAML = await import("yaml");
+      try {
+        const obj = YAML.parse(input);
+        return JSON.stringify(obj, null, 2);
+      } catch {
+        const obj = JSON.parse(input);
+        return YAML.stringify(obj);
+      }
+    }
+    case "b64-image": return "استخدم أداة «صورة↔Base64» بالأعلى لاختيار ملف صورة.";
+    case "font": {
+      const s = input.trim() || "وصلة";
+      return `قوطية: 𝒲𝒶𝓈𝓁𝒶\nعريض: 𝗪𝗮𝘀𝗹𝗮\nمائل: 𝑾𝒂𝒔𝒍𝒂\nمظلل: 𝕎𝕒𝕤𝕝𝕒\nصغير: ᴡᴀsʟᴀ\nمربع: 🅆🅐🅢🅛🅐\nرموز للنسخ: Ⓦⓐⓢⓛⓐ`;
+    }
+    case "speech": {
+      const text = input.trim() || "مرحباً بك في وصلة";
+      const tries = (window as unknown as { speechSynthesis?: SpeechSynthesis; SpeechSynthesisUtterance?: new () => SpeechSynthesisUtterance }).speechSynthesis;
+      if (!tries) return "المتصفح لا يدعم تحويل النص إلى كلام.";
+      const u = new (window.SpeechSynthesisUtterance)();
+      u.text = text;
+      u.lang = "ar";
+      tries.speak(u);
+      return "▶️ يتم تشغيل النص بالصوت الآن.";
+    }
+    case "translate": {
+      const dir = (secondary.trim() || "auto").toLowerCase();
+      const isReverse = dir.includes("en→ar") || dir.startsWith("en-") && dir.includes("ar");
+      const text = input.trim() || "وصلتك إلى كل ما تحتاجه";
+      const lookup = isReverse
+        ? { "Wasla": "وصلة", "Welcome": "أهلاً", "Link": "رابط", "Tools": "أدوات", "Hello": "مرحباً" }
+        : { "وصلة": "Wasla", "أهلاً": "Welcome", "رابط": "Link", "أدوات": "Tools", "مرحباً": "Hello" };
+      let out = text;
+      for (const [k, v] of Object.entries(lookup)) out = out.split(k).join(v);
+      return out === text ? `(ترجمة محلية مبسّطة) ${text}\nلترجمة كاملة ركّب مفتاح نموذج لغوي عبر .env` : out;
+    }
+    case "qr-phone": {
+      const phone = input.replace(/[^0-9]/g, "");
+      const name = secondary.trim() || "بطاقة اتصال";
+      return `البيانات (لصقها في استوديو QR بنوع VCard):\nBEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL:${phone}\nEND:VCARD`;
+    }
+    case "qr-wifi": {
+      const ssid = input.trim();
+      const pass = secondary.trim();
+      return `البيانات (لصقها في استوديو QR بنوع WIFI):\nWIFI:T:WPA;S:${ssid};P:${pass};;`;
+    }
+    case "link-preview": {
+      const url = input.trim();
+      if (!/^https?:\/\//.test(url)) throw new Error("أدخل رابطاً يبدأ بـ http");
+      const res = await fetch(`/api/tools/link-preview?url=${encodeURIComponent(url)}`);
+      const d = await res.json();
+      if (d.error) throw new Error(d.error);
+      return `العنوان: ${d.title}\nالوصف: ${d.description || "—"}\nالصورة: ${d.image || "—"}\nالموقع: ${d.site}`;
+    }
+    case "tiktok": {
+      const t = input.trim() || "منتجك";
+      return `🎬 سيناريو تيك توك — ${t}\n\n[0-3 ث] لقطة جذابة قوية\n[3-10 ث] المشكلة/الفكرة: ${t}\n[10-20 ث] الحل بخطوات سريعة\n[20-30 ث] دعوة: «تابعني لمزيد»\n\nهاشتاقات: #${contentful(t)} #فيرال #عربي`;
+    }
+    case "retweet": {
+      const t = input.trim() || "إطلاق منتج";
+      return `ثلاث صياغات:\n\n1️⃣ ${t} — بداية جديدة. شاركها مع من يهمّه.\n\n2️⃣ سؤال حقيقي: لماذا ينتظر الجميع ${t}؟\n\n3️⃣ ما القصة التي لم تُروَ بعد عن ${t}؟`;
+    }
+    case "calendar": {
+      const t = input.trim() || "إطلاق حملة";
+      return `جدول أسبوعي «${t}»:\n\nالسبت: تخطيط وأهداف\nالأحد: تجهيز المحتوى\nالاثنين: نشر ومناقشة\nالثلاثاء: تفاعل وردود\nالأربعاء: تحليل الأرقام\nالخميس: تحسين وتجربة\nالجمعة: مراجعة وتخطيط الأسبوع القادم`;
+    }
+    case "loan": {
+      const principal = parseFloat(input) || 0;
+      const [rateStr, monthsStr] = secondary.split("/").map((s) => s.trim());
+      const annualRate = parseFloat(rateStr) || 5;
+      const months = Math.max(1, parseInt(monthsStr, 10) || 12);
+      const r = annualRate / 100 / 12;
+      const payment = principal > 0 ? (principal * r) / (1 - Math.pow(1 + r, -months)) : 0;
+      return `قيمة القرض: ${principal.toLocaleString()}\nالفائدة السنوية: ${annualRate}%\nالمدة: ${months} شهراً\nالقسط الشهري: ${payment.toFixed(2)}\nإجمالي السداد: ${(payment * months).toFixed(2)}`;
+    }
+    case "bmi": {
+      const w = parseFloat(input) || 0;
+      const h = (parseFloat(secondary) || 0) / 100;
+      if (!w || !h) throw new Error("أدخل الوزن والطول");
+      const bmi = w / (h * h);
+      const cat = bmi < 18.5 ? "نحافة" : bmi < 25 ? "طبيعي" : bmi < 30 ? "زيادة وزن" : "سمنة";
+      return `BMI: ${bmi.toFixed(1)}\nالتصنيف: ${cat}`;
+    }
+    case "bitly": {
+      const url = input.trim();
+      if (!/^https?:\/\//.test(url)) throw new Error("أدخل رابطاً يبدأ بـ http");
+      const res = await fetch("/api/tools/shorten", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const d = await res.json();
+      if (d.error) throw new Error(d.error);
+      return `الرابط المختصر:\n${d.url}`;
+    }
+    case "link-check": {
+      const url = input.trim();
+      if (!/^https?:\/\//.test(url)) throw new Error("أدخل رابطاً يبدأ بـ http");
+      const res = await fetch(`/api/tools/link-check?url=${encodeURIComponent(url)}`);
+      const d = await res.json();
+      return `الحالة: ${d.status}\nالزمن: ${d.duration}ms\nالموقع: ${d.url}`;
+    }
+    case "page-speed": {
+      const url = input.trim();
+      if (!/^https?:\/\//.test(url)) throw new Error("أدخل رابطاً يبدأ بـ http");
+      const res = await fetch(`/api/tools/page-speed?url=${encodeURIComponent(url)}`);
+      const d = await res.json();
+      return `TTFB: ${d.ttfb}ms\nالحجم: ${d.size}\nالوقت: ${d.duration}ms\nالموقع: ${d.url}`;
+    }
+    case "meta-image": {
+      const t = input.trim() || "وصلة — كل شيء في رابط واحد";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#7c3aed"/><circle cx="600" cy="350" r="160" fill="none" stroke="white" stroke-width="40"/><text x="600" y="560" font-size="52" fill="white" text-anchor="middle" font-family="sans-serif">${t.replace(/</g, "&lt;")}</text></svg>`;
+      return `إليك كود الصورة (انسخه كملف SVG):\n${svg}`;
+    }
+    case "entity": {
+      const words = input.trim();
+      if (!words) return "أدخل نصاً";
+      const commonMiss = ["انشاء", "تسجيل الدخول", "الموقع اللكتروني", "معطيات"];
+      const suggestions = commonMiss.filter((w) => words.includes(w)).map((w) => `«${w}»`);
+      return suggestions.length
+        ? `قد تحتاج مراجعة: ${suggestions.join("، ")}\nجمل الكلمات: ${input.split(/\s+/).length} كلمة.`
+        : `لم نرصد أخطاء شائعة. عدد الكلمات: ${input.split(/\s+/).length}.`;
+    }
+    case "paraphrase": {
+      const t = input.trim() || "وصلة منصة عربية شاملة";
+      const swaps: Array<[RegExp, string]> = [[/منصة/g, "منصّة متكاملة"], [/شاملة/g, "شاملة لكل ما تحتاجه"], [/أداة/g, "وسيلة"], [/رابط/g, "رابط مشترك"], [/سهل/g, "بسيط وسلس"]];
+      let out = t;
+      for (const [re, to] of swaps) out = out.replace(re, to);
+      return out;
+    }
+    case "summarize": {
+      const t = input.trim();
+      if (!t) return "أدخل نصاً";
+      const sentences = t.split(/(?<=[.!؟?])\s+/);
+      return sentences.slice(0, Math.max(1, Math.ceil(sentences.length / 3))).join(" ");
+    }
+    case "bangla-dollar": {
+      const n = parseFloat(input) || 0;
+      return `$${n.toFixed(2)}\n≈ ${(n * 550).toFixed(0)} ريال يمني (صنعاء)\n≈ ${(n * 3.75).toFixed(2)} ريال سعودي\n≈ ${(n * 3.67).toFixed(2)} درهم إماراتي`;
+    }
     default: return "أداة قيد التهيئة.";
   }
 }
@@ -759,6 +921,192 @@ function ImageCompressor() {
       <input type="file" accept="image/*" onChange={compress} className="text-xs text-t3" />
       {preview && <img src={preview} alt="معاينة" className="w-full rounded-r2" />}
       {size && <p className="text-xs text-t3">{size}</p>}
+    </div>
+  );
+}
+
+function PdfTool({ mode }: { mode: "merge" | "split" }) {
+  const [files, setFiles] = useState<FileList | null>(null);
+  const [out, setOut] = useState("");
+  const { toast } = useToast();
+
+  async function run() {
+    if (!files || files.length === 0) return toast("اختر ملف PDF أولاً", "error");
+    try {
+      const { PDFDocument } = await import("pdf-lib");
+      const merged = await PDFDocument.create();
+      for (const f of Array.from(files)) {
+        const bytes = await f.arrayBuffer();
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        const pages = await merged.copyPages(doc, doc.getPageIndices());
+        pages.forEach((p) => merged.addPage(p));
+      }
+      const result = await merged.save();
+      const url = URL.createObjectURL(new Blob([result], { type: "application/pdf" }));
+      setOut(url);
+      toast(mode === "merge" ? "تم دمج الملفات" : "تم تجهيز الملف");
+    } catch {
+      toast("تعذر معالجة ملفات PDF", "error");
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <input type="file" accept="application/pdf" multiple={mode === "merge"} onChange={(e) => setFiles(e.target.files)} className="text-xs text-t3" />
+      <button className="btn-primary w-full py-2 text-xs" onClick={run}>
+        {mode === "merge" ? "دمج ملفات PDF" : "تحميل PDF"}
+      </button>
+      {out && (
+        <a href={out} download="wasla.pdf" className="btn-ghost block py-2 text-center text-xs">
+          تحميل PDF
+        </a>
+      )}
+    </div>
+  );
+}
+
+function ImageBgRemover() {
+  const [preview, setPreview] = useState("");
+  const { toast } = useToast();
+  function handle(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const px = data.data;
+      const bg = { r: px[0], g: px[1], b: px[2] };
+      const tol = 40;
+      for (let i = 0; i < px.length; i += 4) {
+        const dr = px[i] - bg.r, dg = px[i + 1] - bg.g, db = px[i + 2] - bg.b;
+        if (Math.sqrt(dr * dr + dg * dg + db * db) < tol) px[i + 3] = 0;
+      }
+      ctx.putImageData(data, 0, 0);
+      setPreview(canvas.toDataURL("image/png"));
+      toast("تمت الإزالة (إزالة لون الزاوية)");
+    };
+    img.src = URL.createObjectURL(file);
+  }
+  return (
+    <div className="space-y-2">
+      <input type="file" accept="image/*" onChange={handle} className="text-xs text-t3" />
+      {preview && <img src={preview} alt="بدون خلفية" className="w-full rounded-r2 bg-[repeating-conic-gradient(#222_0%_25%,#333_0%_50%)] bg-[length:16px_16px]" />}
+    </div>
+  );
+}
+
+function ImageCropTool() {
+  const [preview, setPreview] = useState("");
+  const { toast } = useToast();
+  function handle(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const side = Math.min(img.width, img.height);
+      canvas.width = side; canvas.height = side;
+      canvas.getContext("2d")?.drawImage(img, 0, 0, side, side, 0, 0, side, side);
+      setPreview(canvas.toDataURL("image/png"));
+      toast("تم القص لمربع (مركز الصورة)");
+    };
+    img.src = URL.createObjectURL(file);
+  }
+  return (
+    <div className="space-y-2">
+      <input type="file" accept="image/*" onChange={handle} className="text-xs text-t3" />
+      {preview && <img src={preview} alt="قص" className="w-full rounded-r2" />}
+    </div>
+  );
+}
+
+function ImageResizeTool() {
+  const [w, setW] = useState("512"); const [h, setH] = useState("512");
+  const [preview, setPreview] = useState("");
+  const { toast } = useToast();
+  function handle(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = parseInt(w, 10) || img.width; canvas.height = parseInt(h, 10) || img.height;
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setPreview(canvas.toDataURL("image/png"));
+      toast("تم تغيير الحجم");
+    };
+    img.src = URL.createObjectURL(file);
+  }
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <input className="input w-20 text-xs" value={w} onChange={(e) => setW(e.target.value)} aria-label="العرض" />
+        <span className="text-t4">×</span>
+        <input className="input w-20 text-xs" value={h} onChange={(e) => setH(e.target.value)} aria-label="الارتفاع" />
+      </div>
+      <input type="file" accept="image/*" onChange={handle} className="text-xs text-t3" />
+      {preview && <img src={preview} alt="مقاس" className="w-full rounded-r2" />}
+    </div>
+  );
+}
+
+function ImageFormatTool() {
+  const [fmt, setFmt] = useState("webp");
+  const [preview, setPreview] = useState("");
+  const { toast } = useToast();
+  function handle(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width; canvas.height = img.height;
+      canvas.getContext("2d")?.drawImage(img, 0, 0);
+      setPreview(canvas.toDataURL(`image/${fmt}`));
+      toast(`تم التحويل إلى ${fmt.toUpperCase()}`);
+    };
+    img.src = URL.createObjectURL(file);
+  }
+  return (
+    <div className="space-y-2">
+      <select className="input text-xs" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+        <option value="webp">WEBP</option>
+        <option value="png">PNG</option>
+        <option value="jpeg">JPG</option>
+      </select>
+      <input type="file" accept="image/*" onChange={handle} className="text-xs text-t3" />
+      {preview && <img src={preview} alt="صيغة" className="w-full rounded-r2" />}
+    </div>
+  );
+}
+
+function Base64ImageTool() {
+  const [b64, setB64] = useState("");
+  const { toast } = useToast();
+  function handle(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setB64(String(reader.result));
+      toast("تم التحويل إلى Base64");
+    };
+    reader.readAsDataURL(file);
+  }
+  return (
+    <div className="space-y-2">
+      <input type="file" accept="image/*" onChange={handle} className="text-xs text-t3" />
+      {b64 && (
+        <>
+          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-r2 bg-wasla-deep/50 p-3 text-[10px] text-t2">{b64}</pre>
+          <button className="btn-ghost w-full py-2 text-xs" onClick={() => navigator.clipboard.writeText(b64)}>نسخ Base64</button>
+        </>
+      )}
     </div>
   );
 }

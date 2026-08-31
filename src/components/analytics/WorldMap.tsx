@@ -1,58 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ComposableMap, Geographies, Geography, Marker, ZoomableGroup } from "react-simple-maps";
+import { COUNTRY_NAMES } from "@/lib/geo-shared";
 
 /**
- * خريطة عالمية نقطية خفيفة (بدون مكتبات خارجية) تُبرز الدول الأعلى تفاعلاً.
+ * خريطة عالمية حقيقية (react-simple-maps + TopoJSON عبر data/world-countries.json).
+ * تُحسَب النقاط من إحداثيات centroids لكل دولة بدل أماكن ثابتة يدوياً.
  */
-
-const LAND = [
-  "....................####...................................",
-  "..................##########........................##.....",
-  "..............########################...######..######....",
-  "...............####################..########.########.....",
-  "................##############...####..########.##########..",
-  ".................##########......####..########..#######...",
-  "..................######..........####...#######....####....",
-  "..................####............####....######....#####...",
-  "...................#####.........#####.....####....######...",
-  "...................####..........####....####....#######...",
-  "....................##...........###...####....#####.....",
-  "....................##...........###..#####....####.....",
-  "..............................#####..####.....##.......",
-  "...........................######.###....###......... ",
-  "..........................####...##.....####.........",
-  ".........................#####..####...#######........",
-  "........................######...#....########........",
-  ".........................####..........#######........",
-  ".........................###...........#######........",
-  ".........................###...........#####..........",
-  "..........................##...........####............",
-  "...........................#............####............",
-  "...........................##........###############....",
-  "..............................####...##############....",
-  "...............................###....#############....",
-  "................................####....######..........",
-  ".................................###......###...........",
-];
-
-const COUNTRY_POS: Record<string, { x: number; y: number }> = {
-  YE: { x: 45, y: 17 },
-  SA: { x: 43, y: 16 },
-  AE: { x: 47, y: 17 },
-  EG: { x: 39, y: 15 },
-  US: { x: 13, y: 3 },
-  GB: { x: 32, y: 12 },
-  DE: { x: 35, y: 12 },
-  FR: { x: 33, y: 13 },
-  TR: { x: 41, y: 13 },
-  IN: { x: 50, y: 20 },
-  PK: { x: 46, y: 19 },
-  MY: { x: 55, y: 23 },
-  ID: { x: 57, y: 24 },
-  JO: { x: 42, y: 15 },
-  IQ: { x: 44, y: 15 },
-};
+const GEO_URL = "/world-countries.json";
 
 export function WorldMap({ countries }: { countries: { country: string | null; count: number }[] }) {
   const top = useMemo(() => {
@@ -61,39 +17,60 @@ export function WorldMap({ countries }: { countries: { country: string | null; c
   }, [countries]);
 
   const max = Math.max(1, ...top.map(([, c]) => c));
-  const cols = Math.max(...LAND.map((r) => r.length));
+  const [hover, setHover] = useState<{ code: string; count: number; x: number; y: number } | null>(null);
 
   return (
     <div className="space-y-4">
-      <svg viewBox={`0 0 ${cols} ${LAND.length}`} className="w-full" preserveAspectRatio="xMidYMid meet">
-        {LAND.map((row, y) =>
-          [...row].map((ch, x) =>
-            ch === "#" ? (
-              <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.32} fill="#7c3aed" opacity={0.18} />
-            ) : null
-          )
-        )}
-        {top.map(([code, count]) => {
-          const pos = COUNTRY_POS[code];
-          if (!pos) return null;
-          const s = 0.5 + (count / max) * 0.9;
-          return (
-            <g key={code}>
-              <circle cx={pos.x + 0.5} cy={pos.y + 0.5} r={s * 1.4} fill="#a855f7" opacity={0.35} />
-              <circle cx={pos.x + 0.5} cy={pos.y + 0.5} r={s} fill="#f0abfc" />
-            </g>
-          );
-        })}
-      </svg>
+      <ComposableMap projection="geoMercator" projectionConfig={{ scale: 150, center: [15, 25] }} className="w-full">
+        <ZoomableGroup zoom={1}>
+          <Geographies geography={GEO_URL}>
+            {({ geographies }) =>
+              geographies.map((geo) => {
+                const code = geo.properties?.id ?? geo.properties?.ISO_A2 ?? geo.properties?.iso_a2 ?? null;
+                const entry = code ? top.find(([c]) => c === code) : undefined;
+                const count = entry?.[1] ?? 0;
+                const isHot = Boolean(entry);
+                return (
+                  <Geography
+                    key={geo.rsmKey}
+                    geography={geo}
+                    fill={isHot ? "#7c3aed" : "#241b45"}
+                    stroke="#2e2460"
+                    strokeWidth={0.5}
+                    style={{
+                      default: { outline: "none" },
+                      hover: { fill: isHot ? "#a855f7" : "#332a63", outline: "none" },
+                      pressed: { outline: "none" },
+                    }}
+                    onMouseEnter={(e) => {
+                      const { clientX, clientY } = e;
+                      setHover({ code: code ?? "unknown", count, x: clientX, y: clientY });
+                    }}
+                    onMouseLeave={() => setHover(null)}
+                  />
+                );
+              })
+            }
+          </Geographies>
+        </ZoomableGroup>
+      </ComposableMap>
 
-      {top.length > 0 && (
+      {hover && (
+        <div className="pointer-events-none fixed z-50 whitespace-nowrap rounded-r2 bg-wasla-deep px-3 py-1.5 text-xs text-t1 shadow-lg ring-1 ring-white/10" style={{ left: hover.x + 12, top: hover.y + 12 }}>
+          {COUNTRY_NAMES[hover.code] ?? hover.code} · <span className="font-mono text-wasla-green">{hover.count}</span>
+        </div>
+      )}
+
+      {top.length > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {top.slice(0, 8).map(([code, count]) => (
+          {top.slice(0, 10).map(([code, count]) => (
             <span key={code} className="rounded-full bg-white/5 px-3 py-1 text-xs text-t2">
-              {code} <span className="font-mono text-t3">{count}</span>
+              {COUNTRY_NAMES[code] ?? code} <span className="font-mono text-t3">{count}</span>
             </span>
           ))}
         </div>
+      ) : (
+        <p className="text-center text-sm text-t3">لا توجد بيانات جغرافية بعد — ستظهر الخريطة عند أول زيارة.</p>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { resolveGeo } from "@/lib/geo";
+import { enrichGeo, resolveGeo } from "@/lib/geo";
 
 type TrackInput = {
   req: Request;
@@ -14,7 +14,7 @@ type TrackInput = {
 
 /** يسجّل حدث تحليلات واحداً من بيانات الطلب (جهاز، متصفح، دولة، مدينة، مصدر). */
 export async function trackEvent(input: TrackInput) {
-  const g = resolveGeo(input.req);
+  const g = await enrichGeo(input.req);
   return prisma.analyticsEvent.create({
     data: {
       userId: input.userId,

@@ -8,22 +8,28 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "db:reset": "node -e \"require('fs').rmSync('.data/db.json',{force:true})\""
+    "db:reset": "node -e \"['wasla.db','wasla.db-wal','wasla.db-shm'].forEach(f=>require('fs').rmSync('.data/'+f,{force:true}))\""
   },
   "dependencies": {
     "bcryptjs": "2.4.3",
     "clsx": "2.1.1",
     "jose": "5.9.6",
     "next": "15.5.24",
+    "nodemailer": "^6.9.16",
+    "pdf-lib": "^1.17.1",
     "qrcode.react": "4.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "react-simple-maps": "^3.0.0",
     "stripe": "17.5.0",
+    "world-atlas": "^2.0.2",
+    "yaml": "^2.6.1",
     "zod": "3.24.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "2.4.6",
     "@types/node": "22.10.7",
+    "@types/nodemailer": "^6.4.17",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "autoprefixer": "10.4.20",
