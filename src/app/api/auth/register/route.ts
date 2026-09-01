@@ -12,7 +12,11 @@ const schema = z.object({
     .regex(/^[a-zA-Z0-9_]+$/, "اسم المستخدم يجب أن يكون أحرف وأرقام وشرطة سفلية"),
   email: z.string().email(),
   name: z.string().min(2),
-  password: z.string().min(6),
+  password: z
+    .string()
+    .min(8, "8 أحرف على الأقل")
+    .regex(/[A-Za-z]/, "يجب أن تحتوي على حرف")
+    .regex(/[0-9]/, "يجب أن تحتوي على رقم"),
   goal: z.string().optional(),
   bio: z.string().optional(),
   theme: z.string().optional(),

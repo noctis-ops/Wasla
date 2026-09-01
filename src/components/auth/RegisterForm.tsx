@@ -71,7 +71,8 @@ export function RegisterForm() {
     if (step === 1) {
       if (form.username.trim().length < 3) return toast("اسم المستخدم قصير", "error");
       if (form.email.trim().length < 5) return toast("أدخل بريداً صحيحاً", "error");
-      if (form.password.length < 6) return toast("كلمة المرور 6 أحرف على الأقل", "error");
+      if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password))
+        return toast("كلمة المرور 8 أحرف على الأقل وتحتوي حرفاً ورقماً", "error");
     }
     setStep((s) => Math.min(s + 1, 3) as Step);
   }

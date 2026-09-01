@@ -141,5 +141,9 @@ export async function POST(req: Request) {
   }
 
   const fallback = generateFallback(prompt);
-  return NextResponse.json({ ...fallback, source: "fallback" });
+  return NextResponse.json({
+    bio: { heading: fallback.heading, text: fallback.text, emoji: fallback.emoji },
+    blocks: toBlocks(fallback),
+    source: "fallback",
+  });
 }
