@@ -1,7 +1,21 @@
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // يمنع تحذير «multiple lockfiles» على Windows عند فك ضغط المشروع داخل مجلد فيه
+  // ملف lock خارجي (مثل C:\Users\Owner\package-lock.json).
+  outputFileTracingRoot: __dirname,
+  // يسمح للـ dev server بقبول الطلبات من أجهزة الشبكة المحلية (سماح IP الافتراضي).
+  allowedDevOrigins: [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://192.168.0.105:3000",
+  ],
   async headers() {
     return [
       {
