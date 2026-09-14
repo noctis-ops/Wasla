@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="wasla-bg" x1="18%" y1="12%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="45%" stop-color="#9333ea"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="wasla-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ede9fe"/>
+    </linearGradient>
+    <radialGradient id="wasla-glow" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#wasla-bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#wasla-glow)"/>
+
+  <!-- العلامة: لانهاية مترابطة + واو عربية، بدون أي نص -->
+  <g fill="none" stroke="url(#wasla-stroke)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="198" cy="220" r="68"/>
+    <circle cx="320" cy="212" r="68"/>
+    <path d="M318 278 C322 318 300 356 256 358 C220 360 202 338 216 320 C230 302 254 306 252 326"/>
+  </g>
+</svg>

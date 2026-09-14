@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+.env
+.env*.local
+.DS_Store
+*.log
+.vercel/
+
+# Local database (file-based data layer)
+.data/
+
+# TypeScript build cache
+*.tsbuildinfo

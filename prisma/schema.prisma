@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  STARTER
+  PRO
+  BUSINESS
+}
+
+enum LinkType {
+  BIOLINK
+  SHORT
+  FILE
+  VCARD
+  EVENT
+  STATIC
+}
+
+enum LinkStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+enum QRKind {
+  URL
+  WHATSAPP
+  VCARD
+  TEXT
+  WIFI
+  EMAIL
+  SMS
+  LOCATION
+  PHONE
+}
+
+enum QRStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  email         String    @unique
+  name          String
+  passwordHash  String
+  bio           String?
+  avatar        String?
+  headline      String?
+  role          String    @default("user")
+  plan          Plan      @default(FREE)
+  planExpiresAt DateTime?
+  country       String?
+  locale        String    @default("ar")
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  bioPages        BioPage[]
+  links           Link[]
+  qrCodes         QrCode[]
+  analyticsEvents AnalyticsEvent[]
+  apiKeys         ApiKey[]
+  sessions        Session[]
+
+  @@map("users")
+}
+
+model BioPage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  slug      String
+  theme     String   @default("aurora")
+  isActive  Boolean  @default(true)
+  blocks    Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  links Link[]
+
+  @@unique([userId, slug])
+  @@index([slug])
+  @@map("bio_pages")
+}
+
+model Link {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bioPageId   String?
+  bioPage     BioPage?   @relation(fields: [bioPageId], references: [id], onDelete: SetNull)
+  shortCode   String     @unique
+  destination String
+  type        LinkType   @default(SHORT)
+  status      LinkStatus @default(ACTIVE)
+  title       String?
+  tags        String[]   @default([])
+  clicks      Int        @default(0)
+  uniqueClicks Int       @default(0)
+  password    String?
+  expiresAt   DateTime?
+  targetCountry String?
+  utmSource   String?
+  utmCampaign String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  analyticsEvents AnalyticsEvent[]
+
+  @@index([userId])
+  @@map("links")
+}
+
+model QrCode {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String    @default("QR Code")
+  kind        QRKind    @default(URL)
+  value       String
+  foreground  String    @default("#7c3aed")
+  background  String    @default("#04030b")
+  errorLevel  String    @default("M")
+  fgImage     String?
+  status      QRStatus  @default(ACTIVE)
+  scans       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("qr_codes")
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkId    String?
+  link      Link?    @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  eventType String
+  url       String
+  device    String?
+  browser   String?
+  country   String?
+  city      String?
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([linkId])
+  @@map("analytics_events")
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  keyPrefix String
+  hashedKey String
+  lastUsed  DateTime?
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+  @@map("sessions")
+}
